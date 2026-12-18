@@ -1,0 +1,53 @@
+// Uitvoeren met: node --test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../js/regels.js';
+
+const K = d => ({ id: d, datum: d, titel: d });
+const antw = (decennium, plek, extra = {}) => ({ decennium, plek, ...extra });
+
+test('datums vergelijken zo precies als kan', () => {
+  assert.equal(R.vergelijk('1987', '1987-06'), 0);
+  assert.equal(R.vergelijk('1987-05', '1987-06-14'), -1);
+  assert.equal(R.vergelijk('1988', '1987-06'), 1);
+});
+test('leeg decennium: alleen het decennium telt', () => {
+  assert.equal(R.beoordeel([], K('1985'), antw(1980, 0)).goed, true);
+  assert.equal(R.beoordeel([], K('1990'), antw(1980, 0)).goed, false);
+});
+test('plek tussen kaarten', () => {
+  const k = [K('1983'), K('1987-06'), K('1995')];
+  assert.equal(R.beoordeel(k, K('1985'), antw(1980, 1)).goed, true);
+  assert.equal(R.beoordeel(k, K('1985'), antw(1980, 0)).goed, false);
+  assert.equal(R.beoordeel(k, K('1985'), antw(1980, 2)).goed, false);
+});
+test('zelfde jaar: zonder maand zijn beide kanten goed, met maand niet', () => {
+  const k = [K('1987-06')];
+  assert.equal(R.beoordeel(k, K('1987'), antw(1980, 0)).goed, true);
+  assert.equal(R.beoordeel(k, K('1987'), antw(1980, 1)).goed, true);
+  assert.equal(R.beoordeel(k, K('1987-08'), antw(1980, 0)).goed, false);
+  assert.equal(R.beoordeel(k, K('1987-08'), antw(1980, 1)).goed, true);
+});
+test('punten, bonus en joker', () => {
+  const it = { ...K('1985'), bonus: { goed: 2 } };
+  assert.equal(R.beoordeel([], it, antw(1980, 0)).punten, 1);
+  assert.equal(R.beoordeel([], it, antw(1980, 0, { jaar: 1985 })).punten, 2);
+  assert.equal(R.beoordeel([], it, antw(1980, 0, { jaar: 1985, bonus: 2, joker: true })).punten, 6);
+  assert.equal(R.beoordeel([], it, antw(1990, 0, { bonus: 2 })).punten, 1);
+  assert.equal(R.beoordeel([], it, null).punten, 0);
+  assert.equal(R.beoordeel([], it, antw(1980, 5)).punten, 0);
+});
+test('volgorde: 26 foto\'s en 24 andere wisselen af, reserve blijft weg', () => {
+  const items = [];
+  for (let i = 0; i < 26; i++) items.push({ id: 'f' + i, soort: 'foto', van: 'p' + (i % 13), datum: String(1970 + i * 2) });
+  for (let i = 0; i < 24; i++) items.push({ id: 'x' + i, soort: ['muziek', 'film', 'nieuws'][i % 3], datum: String(1960 + i * 2) });
+  items.push({ id: 'r', soort: 'foto', datum: '2000', reserve: true });
+  const v = R.maakVolgorde(items);
+  assert.equal(new Set(v).size, 50);
+  assert.ok(!v.includes('r'));
+  for (let i = 2; i < 50; i++) assert.ok(!(v[i][0] === v[i - 1][0] && v[i][0] === v[i - 2][0]), 'drie op rij');
+});
+test('controle vindt fouten', () => {
+  const r = R.controleer({ items: [{ id: 'a', soort: 'foto', datum: 1987, titel: 'x', media: 'a.jpg' }, { id: 'a', soort: 'x', datum: '1987-13', titel: '' }] }, []);
+  assert.equal(r.fouten.length, 6);
+});

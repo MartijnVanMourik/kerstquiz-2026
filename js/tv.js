@@ -1,0 +1,179 @@
+import { backend, volg, veilig, $, $$ } from './backend.js';
+import { leesbaar, jaarVan, decenniumVan, sorteer } from './regels.js';
+import { kerstman, landschap, lichtsnoer, TEAMSTIJL } from './plaatjes.js';
+import qrcode from '../vendor/qrcode.mjs';
+
+const code = (new URLSearchParams(location.search).get('spel') || '').toUpperCase();
+const podium = $('#podium');
+let state = null, binnen = [], bezet = [], gestart = false, getoond = '', speelTeller = 0, vorige = {};
+
+// ---------- passend maken op elk scherm ----------
+function pas() {
+  $('#doek').style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
+}
+addEventListener('resize', pas); pas();
+
+// ---------- de race ----------
+$('#race').innerHTML = landschap() + '<div id="renners"></div><div class="mistbank" hidden>De sneeuwstorm verbergt de stand tot het einde</div>';
+function tekenRace() {
+  const teams = state.teams, top = Math.max(...teams.map(t => t.punten));
+  // Iedere punt is een stap. Het doel schuift alleen op als een team er te vroeg zou zijn.
+  let doel = Math.max(state.doel || 20, top / 0.94);
+  if (state.fase === 'einde') doel = Math.max(top, 1);
+  teams.forEach((t, i) => {
+    let el = $(`#renner-${t.id}`);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'renner'; el.id = `renner-${t.id}`;
+      el.innerHTML = kerstman(t.id) + `<b style="background:${TEAMSTIJL[t.id].kleur}"></b>`;
+      el.style.zIndex = i; el.style.bottom = `${82 - i * 23}px`;
+      $('#renners').append(el);
+    }
+    el.style.left = `${30 + (i * 26) + Math.min(1, t.punten / doel) * (1480 + (state.fase === 'einde' ? 110 : 0))}px`;
+    $('b', el).textContent = t.punten;
+    if (vorige[t.id] !== undefined && t.punten > vorige[t.id]) {
+      el.classList.remove('rijdt'); void el.offsetWidth; el.classList.add('rijdt');
+    }
+    vorige[t.id] = t.punten;
+  });
+  $('.mistbank').hidden = !state.standVerborgen;
+  $('#renners').style.visibility = state.standVerborgen ? 'hidden' : '';
+}
+
+// ---------- beeld en geluid ----------
+const PLAAT = `<svg class="plaat" viewBox="0 0 200 200" aria-hidden="true"><g class="draait"><circle cx="100" cy="100" r="98" fill="#0d1730"/>
+  <g fill="none" stroke="#2b3f70" stroke-width="1.5"><circle cx="100" cy="100" r="84"/><circle cx="100" cy="100" r="72"/><circle cx="100" cy="100" r="60"/><circle cx="100" cy="100" r="48"/></g>
+  <path d="M100 100L60 12A98 98 0 0 1 96 2zM100 100l40 88a98 98 0 0 1-36 10z" fill="#fff" opacity=".09"/>
+  <circle cx="100" cy="100" r="34" fill="#d8323c"/><path d="M100 70l7 20 21 0-17 13 6 20-17-12-17 12 6-20-17-13 21 0z" fill="#fff"/><circle cx="100" cy="100" r="4" fill="#16264a"/></g></svg>`;
+
+function mediaHtml(m, item) {
+  if (item.soort === 'nieuws' && (!m || m.type === 'beeld')) {
+    return `<div class="krant">${m ? `<img src="${veilig(m.url)}" alt="">` : ''}${veilig(item.tekst || '')}</div>`;
+  }
+  if (!m) return item.soort === 'muziek' ? PLAAT : `<div class="krant">${veilig(item.tekst || item.vraag)}</div>`;
+  if (m.type === 'youtube') {
+    const q = new URLSearchParams({ autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, start: m.start || 0 });
+    if (m.eind) q.set('end', m.eind);
+    return `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.id)}?${q}" allow="autoplay; encrypted-media" title="Fragment"></iframe>`;
+  }
+  if (m.type === 'geluid') return `${PLAAT}<audio src="${veilig(m.url)}"></audio>`;
+  if (m.type === 'video') return `<video src="${veilig(m.url)}" playsinline></video>`;
+  return `<img src="${veilig(m.url)}" alt="">`;
+}
+function speel(opnieuw) {
+  const el = $('audio, video', podium);
+  if (!el) return;
+  const stil = v => { const b = $('.beeld', podium); if (b) b.classList.toggle('stil', v); };
+  el.onplay = () => stil(false); el.onpause = el.onended = () => stil(true);
+  if (opnieuw) el.currentTime = 0;
+  if (state.pauze) el.pause();
+  else if (gestart && (opnieuw || !el.ended)) el.play().catch(() => meld('Dit fragment wil niet afspelen. Controleer het bestand.'));
+}
+function meld(tekst) { $('#melding').textContent = tekst; $('#melding').hidden = !tekst; }
+
+// ---------- schermen ----------
+function lobby() {
+  const url = new URL(`team.html?spel=${code}`, location.href).href;
+  const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+  podium.innerHTML = `<div class="lobby"><div class="qr">${qr.createSvgTag({ scalable: true, margin: 0 })}</div>
+    <div><h1>${veilig(state.titel)}</h1><p class="uitleg">Scan de code met één telefoon per team en kies je kerstman. Spelcode: <b>${code}</b></p>
+    <div class="ploegen">${state.teams.map(t => `<div data-team="${t.id}">${kerstman(t.id)}<span><h2>${veilig(t.naam)}</h2>${veilig(t.leden)}</span></div>`).join('')}</div></div></div>`;
+}
+const STANDAARDVRAAG = { foto: 'Wanneer is deze foto gemaakt?', muziek: 'Uit welk jaar komt dit nummer?', film: 'Uit welk jaar komt dit fragment?', nieuws: 'Wanneer was dit in het nieuws?' };
+
+function vraag() {
+  const i = state.item;
+  podium.innerHTML = `<div class="vraag"><div class="beeld">${mediaHtml(i.media, i)}</div><div class="zij">
+    <p class="nummer">Item ${state.nummer} van ${state.totaal}</p><h1>${veilig(i.vraag || STANDAARDVRAAG[i.soort])}</h1>
+    ${i.tekst && i.soort !== 'nieuws' ? `<p class="kader">${veilig(i.tekst)}</p>` : ''}
+    ${i.bonus ? `<p class="bonus"><b>Bonusvraag:</b> ${veilig(i.bonus.vraag)}</p>` : ''}
+    <div class="klok"><span></span><i><b></b></i></div>
+    <div class="binnen">${state.teams.map(t => `<div data-team="${t.id}">${kerstman(t.id)}</div>`).join('')}</div></div></div>`;
+}
+function uitslag() {
+  const i = state.item, u = state.uitslag, d = leesbaar(u.datum);
+  const houBeeld = !u.mediaNa && $('.beeld', podium);
+  const rijen = state.teams.map(t => {
+    const r = u.teams[t.id], extra = [r.jaarGoed && 'exacte jaar', r.bonusGoed && 'bonusvraag', r.joker && (r.punten ? 'joker: dubbel' : 'joker verspeeld')].filter(Boolean);
+    return `<div class="${r.goed ? 'raak' : ''}">${kerstman(t.id)}<span>${veilig(r.tekst)}${extra.length ? `<small>${extra.join(', ')}</small>` : ''}</span><span class="punt">${r.punten ? '+' + r.punten : '0'}</span></div>`;
+  }).join('');
+  const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p><h1>${veilig(u.titel)}</h1>
+    ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.bonus ? `<p class="kader">Bonus: ${veilig(u.bonus)}</p>` : ''}
+    <div class="scores">${rijen}</div></div>`;
+  if (houBeeld) { // het fragment speelt gewoon door
+    $('.zij', podium).outerHTML = zij;
+  } else {
+    podium.innerHTML = `<div class="vraag"><div class="beeld">${mediaHtml(u.mediaNa || i.media, u.mediaNa ? { soort: 'na' } : i)}</div>${zij}</div>`;
+    if (u.mediaNa) speel(true);
+  }
+}
+function stand() {
+  podium.innerHTML = `<div class="banen">${state.teams.map(t => `<div class="baan">${kerstman(t.id)}
+    <div><h2>${veilig(t.naam)}</h2><p>${state.standVerborgen ? 'Verborgen tot het einde' : `${t.kaarten.length} op de tijdlijn${t.joker ? ', joker nog over' : ''}`}</p></div>
+    ${lichtsnoer(state.decennia, state.standVerborgen ? [] : t.kaarten, { klein: true, kleur: TEAMSTIJL[t.id].kleur, breedte: 1100, hoogte: 92 })}
+    <strong>${state.standVerborgen ? '?' : t.punten}</strong></div>`).join('')}</div>`;
+}
+function tijdlijn() {
+  const per = state.decennia.map(d => sorteer(state.hoofd).filter(k => decenniumVan(k.datum) === d));
+  const meeste = Math.max(...per.map(p => p.length), 1);
+  const maat = meeste > 14 ? 16 : meeste > 7 ? 19 : 23;
+  podium.innerHTML = `<div class="kolommen" style="grid-template-columns:repeat(${per.length},1fr);font-size:${maat}px">${per.map((p, i) =>
+    `<div><h2>${state.decennia[i]}</h2>${p.map(k => `<p${meeste > 10 ? ' style="-webkit-line-clamp:1"' : ''}><b>${jaarVan(k.datum)}</b> ${veilig(k.titel)}</p>`).join('')}</div>`).join('')}</div>`;
+}
+function einde() {
+  const rij = [...state.teams].sort((a, b) => b.punten - a.punten || b.kaarten.length - a.kaarten.length);
+  const eersten = rij.filter(t => t.punten === rij[0].punten && t.kaarten.length === rij[0].kaarten.length);
+  podium.innerHTML = `<div class="winnaar">${kerstman(rij[0].id)}<div>
+    <h1>${eersten.length > 1 ? `Gelijkspel tussen ${eersten.map(t => veilig(t.naam)).join(' en ')}` : `${veilig(rij[0].naam)} wint`}</h1>
+    <p class="leden">${eersten.map(t => veilig(t.leden)).filter(Boolean).join(' en ')}</p>
+    <div class="rang">${rij.map(t => `<div><span>${veilig(t.naam)}, ${t.kaarten.length} op de tijdlijn</span><b>${t.punten}</b></div>`).join('')}</div></div></div>`;
+}
+
+function teken() {
+  const sleutel = `${state.fase}|${state.item ? state.item.id : ''}`;
+  const vraagAlGetoond = getoond.endsWith('|' + (state.item && state.item.id)) && /^(open|dicht)/.test(getoond);
+  if (state.fase === 'dicht' ? !vraagAlGetoond : getoond !== sleutel || state.fase === 'lobby') {
+    ({ lobby, open: vraag, dicht: vraag, uitslag, stand, tijdlijn, einde })[state.fase]();
+    if (state.fase === 'open') { speelTeller = state.speel; speel(true); }
+  }
+  if (state.speel !== speelTeller) { speelTeller = state.speel; speel(true); } else if (/open|dicht|uitslag/.test(state.fase)) speel(false);
+  getoond = sleutel;
+  const u = state.fase === 'uitslag' ? state.uitslag : null;
+  $('#snoer').innerHTML = lichtsnoer(state.decennia, state.hoofd, u ? {
+    nieuw: state.item.id,
+    markers: state.teams.map(t => ({ team: t.id, jaar: u.teams[t.id].marker, goed: u.teams[t.id].goed })).filter(m => m.jaar),
+  } : {});
+  tekenRace();
+  if (state.vooruit) { const p = new Image(); p.src = state.vooruit; }
+}
+function tik() {
+  if (!state || !/open|dicht/.test(state.fase)) return;
+  const over = state.fase === 'dicht' ? 0 : Math.max(0, Math.min(state.item.tijd, (state.item.deadline - Date.now()) / 1000));
+  const k = $('.klok', podium);
+  if (!k) return;
+  $('span', k).textContent = state.fase === 'dicht' ? 'Stop' : Math.ceil(over);
+  $('i b', k).style.width = `${over / state.item.tijd * 100}%`;
+  $$('.binnen div', podium).forEach(d => d.classList.toggle('ja', binnen.includes(d.dataset.team)));
+}
+setInterval(tik, 200);
+
+$('#start .knop').onclick = () => {
+  gestart = true; $('#start').hidden = true;
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  if (state && /open|dicht|uitslag/.test(state.fase)) speel(false);
+};
+if ('wakeLock' in navigator) {
+  const wakker = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };
+  wakker(); document.addEventListener('visibilitychange', wakker);
+}
+if (!code) { $('#start').innerHTML = '<h1>Er is geen spel gekozen</h1><a class="knop" href="index.html">Vul de spelcode in</a>'; } else {
+  volg(code, r => {
+    if (r.offline) return meld('Geen verbinding. Ik blijf het proberen.');
+    if (r.bestaatNiet) return meld(`Spel ${code} bestaat niet.`);
+    if (r.nieuw || r.state) meld('');
+    binnen = r.binnen; bezet = r.bezet; state = r.state;
+    if (r.nieuw) teken();
+    if (state.fase === 'lobby') $$('.ploegen div', podium).forEach(d => d.classList.toggle('ja', bezet.includes(d.dataset.team)));
+    tik();
+  }, 700);
+}

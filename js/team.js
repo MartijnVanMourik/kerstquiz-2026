@@ -1,0 +1,136 @@
+import { backend, volg, veilig, $, $$ } from './backend.js';
+import { leesbaar, jaarVan, inDecennium, jarenOpPlek, decenniumNaam } from './regels.js';
+import { kerstman, TEAMSTIJL } from './plaatjes.js';
+
+const q = new URLSearchParams(location.search), code = (q.get('spel') || '').toUpperCase();
+const main = $('main'), voet = $('#voet'), kop = $('#kop');
+// In demomodus kun je vier teams in één browser openen met ?team=rood enzovoort.
+const bewaarplek = `kqteam:${code}${q.get('team') ? ':' + q.get('team') : ''}`;
+const opslag = {
+  lees: () => { try { return JSON.parse(localStorage.getItem(bewaarplek)) || {}; } catch { return {}; } },
+  zet: o => { try { localStorage.setItem(bewaarplek, JSON.stringify({ ...opslag.lees(), ...o })); } catch { /* privémodus */ } },
+};
+let { token, team: teamId } = opslag.lees();
+if (!token) { token = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); opslag.zet({ token }); }
+
+let state = null, bezet = [], keuze = {}, verstuurd = null, bezig = false, volger;
+const ik = () => state.teams.find(t => t.id === teamId);
+
+function storing(tekst) { $('.storing').textContent = tekst; $('.storing').hidden = !tekst; }
+function tekenKop() {
+  if (!teamId) { kop.innerHTML = ''; return; }
+  const t = ik();
+  document.body.style.setProperty('--team', TEAMSTIJL[teamId].kleur);
+  kop.innerHTML = `<header>${kerstman(teamId)}<div><h1>${veilig(t.naam)}</h1><p>${state.standVerborgen ? 'Punten verborgen' : `${t.punten} ${t.punten === 1 ? 'punt' : 'punten'}`}</p></div><span class="tijd"></span></header>`;
+}
+const tijdlijnHtml = t => !t.kaarten.length ? '' : `<div class="tl"><h2>Jullie tijdlijn</h2>${state.decennia.filter(d => inDecennium(t.kaarten, d).length).map(d =>
+  `<h3>${decenniumNaam(d)}</h3><div class="rij">${inDecennium(t.kaarten, d).map(kaart).join('')}</div>`).join('')}</div>`;
+const kaart = k => `<div class="kaart"><b>${leesbaar(k.datum)}</b> ${veilig(k.titel)}</div>`;
+const rustig = (titel, tekst, extra = '') => { main.innerHTML = `<div class="rustig">${kerstman(teamId)}<h2>${titel}</h2><p>${tekst}</p>${extra}</div>${tijdlijnHtml(ik())}`; voet.innerHTML = ''; };
+
+function kiesTeam() {
+  main.innerHTML = `<h2>Welk team zijn jullie?</h2><div class="kiezen">${state.teams.map(t =>
+    `<button data-team="${t.id}" style="background:${TEAMSTIJL[t.id].kleur}" ${bezet.includes(t.id) ? 'disabled' : ''}>${kerstman(t.id)}<span><h2>${veilig(t.naam)}</h2>${bezet.includes(t.id) ? 'Al gekozen op een andere telefoon' : veilig(t.leden)}</span></button>`).join('')}</div>`;
+  voet.innerHTML = '';
+  $$('.kiezen button').forEach(b => { b.onclick = async () => {
+    b.disabled = true;
+    try {
+      if (await backend.kies(code, b.dataset.team, token)) { teamId = b.dataset.team; opslag.zet({ team: teamId }); teken(); }
+      else storing('Dit team is net door een andere telefoon gekozen.');
+    } catch { storing('Dat lukte niet. Controleer de wifi en probeer het nog eens.'); b.disabled = false; }
+  }; });
+}
+
+function antwoordForm() {
+  const t = ik(), i = state.item, k = keuze;
+  let html = `<h2>In welk decennium?</h2><div class="decennia">${state.decennia.map(d => {
+    const n = inDecennium(t.kaarten, d).length;
+    return `<button data-dec="${d}" aria-pressed="${k.decennium === d}">${d}<small>${n ? `${n} ${n === 1 ? 'kaart' : 'kaarten'}` : 'nog leeg'}</small></button>`;
+  }).join('')}</div>`;
+  if (k.decennium !== undefined) {
+    const rij = inDecennium(t.kaarten, k.decennium);
+    if (rij.length) {
+      const plek = (p, tekst) => `<button class="plek" data-plek="${p}" aria-pressed="${k.plek === p}">${tekst}</button>`;
+      html += `<h2 id="stap2">Tik op de juiste plek</h2><div class="rij">${rij.map((r, p) =>
+        plek(p, p === 0 ? 'Hiervoor' : 'Hiertussen') + kaart(r)).join('')}${plek(rij.length, 'Hierna')}</div>`;
+    }
+    if (k.plek !== undefined) {
+      const { van, tot } = jarenOpPlek(t.kaarten, k.decennium, k.plek);
+      html += `<h2 id="stap3">Weet je het exacte jaar?</h2><p class="hint">Niet verplicht. Goed geraden is een extra punt.</p><div class="keuzes">${
+        Array.from({ length: tot - van + 1 }, (_, n) => van + n).map(j => `<button data-jaar="${j}" aria-pressed="${k.jaar === j}">${j}</button>`).join('')}</div>`;
+    }
+  }
+  if (i.bonus) html += `<h2>Bonusvraag: ${veilig(i.bonus.vraag)}</h2><div class="keuzes">${i.bonus.opties.map((o, n) => `<button data-bonus="${n}" aria-pressed="${k.bonus === n}">${veilig(o)}</button>`).join('')}</div>`;
+  if (t.joker) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Je hebt er één voor de hele avond.</span></label>`;
+  main.innerHTML = html;
+  const gelijk = verstuurd && JSON.stringify(verstuurd) === JSON.stringify(k);
+  voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${gelijk ? '<p>Wijzigen kan tot de tijd om is.</p>' : ''}</div>`;
+
+  const zet = (o, naar) => { keuze = { ...keuze, ...o }; antwoordForm(); const el = naar && $(naar); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $$('[data-dec]').forEach(b => { b.onclick = () => {
+    const d = +b.dataset.dec, leeg = !inDecennium(t.kaarten, d).length;
+    zet({ decennium: d, plek: leeg ? 0 : undefined, jaar: undefined }, leeg ? '#stap3' : '#stap2');
+  }; });
+  $$('[data-plek]').forEach(b => { b.onclick = () => zet({ plek: +b.dataset.plek, jaar: undefined }, '#stap3'); });
+  $$('[data-jaar]').forEach(b => { b.onclick = () => zet({ jaar: keuze.jaar === +b.dataset.jaar ? undefined : +b.dataset.jaar }); });
+  $$('[data-bonus]').forEach(b => { b.onclick = () => zet({ bonus: +b.dataset.bonus }); });
+  if ($('.joker input')) $('.joker input').onchange = e => zet({ joker: e.target.checked });
+  $('.vast .knop').onclick = stuur;
+}
+
+async function stuur() {
+  const item = state.item.id, antwoord = keuze;
+  bezig = true; antwoordForm();
+  let uit;
+  try { uit = await backend.stuur(code, teamId, token, item, antwoord); } catch { uit = 'storing'; }
+  bezig = false;
+  if (!state.item || state.item.id !== item || state.fase !== 'open') return;
+  if (uit === 'ok') {
+    verstuurd = antwoord; opslag.zet({ item, verstuurd }); storing('');
+    if (navigator.vibrate) navigator.vibrate(40);
+  } else if (uit === 'geen toegang') return losgelaten();
+  else storing(uit === 'dicht' ? 'De tijd is om, dit antwoord telt niet meer.' : 'Versturen lukte niet. Controleer de wifi en probeer het nog eens.');
+  antwoordForm();
+}
+function losgelaten() { teamId = undefined; opslag.zet({ team: null }); teken(); }
+
+function teken() {
+  if (!teamId || !ik()) { teamId = undefined; tekenKop(); kiesTeam(); return; }
+  tekenKop();
+  const t = ik();
+  if (state.fase === 'open') {
+    if (keuze._item !== state.item.id) {
+      const o = opslag.lees();
+      verstuurd = o.item === state.item.id ? o.verstuurd : null;
+      keuze = verstuurd ? { ...verstuurd } : { _item: state.item.id };
+      scrollTo(0, 0);
+    }
+    antwoordForm();
+  } else if (state.fase === 'uitslag') {
+    const r = state.uitslag.teams[teamId], d = leesbaar(state.uitslag.datum);
+    const extra = [r.goed && 'plek goed', r.jaarGoed && 'exacte jaar goed', r.bonusGoed && 'bonusvraag goed', r.joker && (r.punten ? 'joker: dubbele punten' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
+    rustig(r.goed ? 'Goed geplaatst' : r.punten ? 'Plek fout, bonus goed' : 'Helaas, deze valt af', `Het was ${d}: ${veilig(state.uitslag.titel)}.`,
+      `<p class="uitkomst">+${r.punten}</p><p>${extra}</p>`);
+    scrollTo(0, 0);
+  } else if (state.fase === 'dicht') rustig('De tijd is om', 'Kijk naar de tv voor het antwoord.');
+  else if (state.fase === 'lobby') rustig('Jullie doen mee', 'Leg de telefoon klaar. Het eerste item verschijnt op de tv.');
+  else if (state.fase === 'einde') {
+    const plaats = state.teams.filter(x => x.punten > t.punten || (x.punten === t.punten && x.kaarten.length > t.kaarten.length)).length + 1;
+    rustig(plaats === 1 ? 'Gewonnen' : `Plaats ${plaats}`, `${t.punten} punten en ${t.kaarten.length} items op jullie tijdlijn.`);
+  } else rustig('Even pauze', 'Straks gaat het verder. Dit is jullie tijdlijn tot nu toe.');
+}
+setInterval(() => {
+  const el = $('header .tijd');
+  if (el) el.textContent = state && state.fase === 'open' ? Math.ceil(Math.max(0, Math.min(state.item.tijd, (state.item.deadline - Date.now()) / 1000))) : '';
+}, 200);
+
+if (!code) location.href = 'index.html';
+else volger = volg(code, r => {
+  if (r.offline) return storing('Geen verbinding. Controleer de wifi, ik blijf het proberen.');
+  if (r.bestaatNiet) return storing(`Spel ${code} bestaat niet (meer).`);
+  storing('');
+  const anders = JSON.stringify(bezet) !== JSON.stringify(r.bezet);
+  bezet = r.bezet; state = r.state;
+  if (teamId && !bezet.includes(teamId)) return losgelaten(); // quizmaster gaf het team vrij
+  if (r.nieuw || (!teamId && anders)) teken();
+});

@@ -1,0 +1,230 @@
+import { backend, isDemo, nieuweCode, volg, veilig, $, $$ } from './backend.js';
+import { beoordeel, controleer, leesbaar, maakDecennia, maakVolgorde, sorteer } from './regels.js';
+import { kerstman, TEAMSTIJL } from './plaatjes.js';
+
+const main = $('main');
+const bewaard = { lees: k => localStorage.getItem('kqm:' + k), zet: (k, v) => v === null ? localStorage.removeItem('kqm:' + k) : localStorage.setItem('kqm:' + k, v) };
+let code, state, prive, items = {}, binnen = [], bezet = [], bezig = false, volger;
+
+function fout(e) { $('#fout').textContent = e ? (e.message || e) : ''; $('#fout').hidden = !e; }
+// Iedere knop loopt hierdoor: nooit twee acties tegelijk, en fouten zijn zichtbaar.
+async function doe(actie) {
+  if (bezig) return;
+  bezig = true; $$('button').forEach(b => { b.disabled = true; });
+  const terug = code && structuredClone({ state, prive });
+  try { fout(null); await actie(); } catch (e) {
+    console.error(e); fout(e);
+    if (terug) ({ state, prive } = terug); // niets half doen: dezelfde knop werkt gewoon nog een keer
+  }
+  bezig = false;
+  if (code) tekenSpel(); else $$('button').forEach(b => { b.disabled = false; });
+}
+const knop = (sel, actie) => { const b = $(sel); if (b) b.onclick = () => doe(actie); };
+
+// ---------- inloggen ----------
+function inloggen() {
+  main.innerHTML = `<h1>Quizmaster</h1><section><form class="velden">
+    <label for="mail">E-mailadres</label><input class="veld" id="mail" type="email" autocomplete="username" required>
+    <label for="ww">Wachtwoord</label><input class="veld" id="ww" type="password" autocomplete="current-password" required>
+    <button class="knop">Inloggen</button></form></section>`;
+  $('form').onsubmit = e => { e.preventDefault(); doe(async () => { await backend.login($('#mail').value, $('#ww').value); await voorbereiden(); }); };
+}
+
+// ---------- voorbereiden ----------
+async function voorbereiden(bron = isDemo ? 'demo' : 'mijn') {
+  let data = null, laadfout = '', rapport = { fouten: [], tips: [] };
+  try { data = await backend.laadItems(bron); rapport = controleer(data, await backend.bestanden(bron)); } catch (e) { laadfout = e.message; }
+  const oud = bewaard.lees('code'), ploegen = JSON.parse(bewaard.lees('teams') || '{}');
+  const mee = data && data.items ? data.items.filter(i => !i.reserve) : [];
+  const tel = s => mee.filter(i => i.soort === s).length;
+  const lijst = (r, k) => r.length ? `<ul class="${k}">${r.slice(0, 40).map(x => `<li>${veilig(x)}</li>`).join('')}</ul>` : '';
+  main.innerHTML = `<h1>${veilig((data && data.titel) || 'Kerstquiz')}</h1>
+    ${isDemo ? '<p class="demo"><b>Demomodus.</b> Er is nog geen Supabase ingesteld in config.js. Tv, teams en quizmaster werken nu alleen als vensters in deze ene browser.</p>' : ''}
+    ${oud ? `<section><h2>Er loopt nog een spel: ${veilig(oud)}</h2><div class="regel"><button class="knop" id="verder">Verder spelen</button><button class="knop licht" id="weg">Spel verwijderen</button></div></section>` : ''}
+    <section><h2>Vragen</h2>
+      ${isDemo ? '' : `<div class="regel" style="margin-bottom:12px"><button class="knop ${bron === 'mijn' ? '' : 'licht'}" id="mijn">Mijn quiz</button><button class="knop ${bron === 'demo' ? '' : 'licht'}" id="demo">Voorbeeldvragen</button></div>`}
+      ${laadfout ? `<p>${veilig(laadfout)}</p>` : `<p>${mee.length} items: ${tel('foto')} foto's, ${tel('muziek')} nummers, ${tel('film')} fragmenten en ${tel('nieuws')} nieuwsberichten.${data.items.length > mee.length ? ` ${data.items.length - mee.length} in reserve.` : ''}</p>
+        ${rapport.fouten.length ? `<p><b>Los dit eerst op</b></p>${lijst(rapport.fouten, 'fouten')}` : '<p>Alle items zijn compleet.</p>'}
+        ${rapport.tips.length ? `<p style="margin-top:10px"><b>Let op</b></p>${lijst(rapport.tips, '')}` : ''}`}
+      ${bron === 'mijn' ? `<div class="regel" style="margin-top:14px"><label class="knop licht">items.json, foto's en fragmenten uploaden<input type="file" id="bestanden" multiple hidden></label></div><p class="stil" id="voortgang" style="margin-top:8px">Foto's worden verkleind en raken hun locatiegegevens kwijt. Een bestand met dezelfde naam wordt vervangen.</p>` : ''}
+    </section>
+    <section><h2>Teams</h2><div class="velden">${Object.entries(TEAMSTIJL).map(([id, s]) => `<div class="ploeg">${kerstman(id)}
+      <input class="veld" data-naam="${id}" aria-label="Teamnaam" value="${veilig((ploegen[id] || {}).naam || s.naam)}"><input class="veld" data-leden="${id}" aria-label="Leden van ${veilig(s.naam)}" placeholder="Wie zitten erin?" value="${veilig((ploegen[id] || {}).leden)}"></div>`).join('')}</div>
+      <p class="stil" style="margin-top:10px">Maak een teamnaam leeg als je met minder teams speelt.</p></section>
+    <button class="knop hoofdknop" id="start" ${laadfout || rapport.fouten.length ? 'hidden' : ''}>Spel klaarzetten</button>`;
+  knop('#mijn', () => voorbereiden('mijn')); knop('#demo', () => voorbereiden('demo'));
+  knop('#verder', () => hervat(oud));
+  knop('#weg', async () => { if (confirm(`Spel ${oud} verwijderen? De stand is dan weg.`)) { await backend.verwijder(oud); bewaard.zet('code', null); await voorbereiden(bron); } });
+  knop('#start', () => klaarzetten(data, bron));
+  if ($('#bestanden')) $('#bestanden').onchange = e => { const f = [...e.target.files]; doe(async () => { await uploaden(f); await voorbereiden('mijn'); }); };
+}
+
+async function uploaden(bestanden) {
+  const mis = [];
+  for (const [n, b] of bestanden.entries()) {
+    $('#voortgang').textContent = `${n + 1} van ${bestanden.length}: ${b.name}`;
+    try {
+      if (!/^[\w .()-]+$/.test(b.name)) throw new Error(`${b.name}: gebruik alleen gewone letters, cijfers, spaties, punten en streepjes in de bestandsnaam`);
+      await backend.upload(await verklein(b), b.name);
+    } catch (e) { mis.push(e.message); }
+  }
+  if (mis.length) alert('Niet gelukt:\n\n' + mis.join('\n'));
+}
+async function verklein(b) {
+  if (!/\.(jpe?g|png|webp)$/i.test(b.name)) return b;
+  const beeld = await createImageBitmap(b).catch(() => { throw new Error(`${b.name}: deze foto is niet te lezen`); });
+  const f = Math.min(1, 1600 / Math.max(beeld.width, beeld.height)), c = document.createElement('canvas');
+  c.width = Math.round(beeld.width * f); c.height = Math.round(beeld.height * f);
+  c.getContext('2d').drawImage(beeld, 0, 0, c.width, c.height);
+  const soort = /\.png$/i.test(b.name) ? 'image/png' : /\.webp$/i.test(b.name) ? 'image/webp' : 'image/jpeg';
+  return new Promise((ok, nee) => c.toBlob(x => x ? ok(x) : nee(new Error(`${b.name}: verkleinen lukte niet`)), soort, 0.86));
+}
+
+async function klaarzetten(data, bron) {
+  const s = { tijd: 35, verbergStandLaatste: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
+  const teams = Object.keys(TEAMSTIJL).map(id => ({ id, naam: $(`[data-naam=${id}]`).value.trim(), leden: $(`[data-leden=${id}]`).value.trim(), punten: 0, kaarten: [], joker: true })).filter(t => t.naam);
+  if (!teams.length) throw new Error('Vul minstens één teamnaam in.');
+  bewaard.zet('teams', JSON.stringify(Object.fromEntries(teams.map(t => [t.id, t]))));
+  items = Object.fromEntries(data.items.map(i => [i.id, i]));
+  const volgorde = maakVolgorde(data.items, s.volgorde === 'afwisselen');
+  code = nieuweCode();
+  state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false };
+  prive = { bron, volgorde, index: -1, begin: null, instellingen: s };
+  await bewaar(); bewaard.zet('code', code); begin();
+}
+async function hervat(c) {
+  const r = await backend.haalAlles(c);
+  if (!r) { bewaard.zet('code', null); throw new Error(`Spel ${c} bestaat niet meer.`); }
+  const data = await backend.laadItems(r.prive.bron);
+  items = Object.fromEntries(data.items.map(i => [i.id, i]));
+  code = c; state = r.state; prive = r.prive; begin();
+}
+const bewaar = () => backend.bewaar(code, state, prive);
+function begin() {
+  if (volger) volger.stop();
+  volger = volg(code, r => {
+    if (r.offline) return fout('Geen verbinding. Ik blijf het proberen.');
+    if (!r.bezet) return;
+    if ($('#fout').textContent.startsWith('Geen verbinding')) fout(null);
+    const anders = JSON.stringify([binnen, bezet]) !== JSON.stringify([r.binnen, r.bezet]);
+    binnen = r.binnen; bezet = r.bezet;
+    if (anders && !bezig) tekenSpel();
+  });
+  if ('wakeLock' in navigator) { const w = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); }; w(); document.addEventListener('visibilitychange', w); }
+}
+
+// ---------- spelverloop ----------
+const nu = () => items[prive.volgorde[prive.index]];
+const soortBestand = n => /\.(mp3|m4a|aac|ogg|wav)$/i.test(n) ? 'geluid' : /\.(mp4|webm|m4v|mov)$/i.test(n) ? 'video' : 'beeld';
+const maakMedia = async naam => naam ? { type: soortBestand(naam), url: await backend.mediaUrl(prive.bron, naam) } : null;
+
+async function volgende() {
+  const id = prive.volgorde[prive.index + 1];
+  if (!id) { state.fase = 'einde'; state.standVerborgen = false; state.item = null; return bewaar(); }
+  const it = items[id];
+  if (!it) throw new Error(`Item ${id} staat niet meer in items.json.`);
+  const media = it.youtube ? { type: 'youtube', ...it.youtube } : await maakMedia(it.media);
+  const straks = items[prive.volgorde[prive.index + 2]];
+  const vooruit = straks && straks.media && soortBestand(straks.media) === 'beeld' ? (await maakMedia(straks.media)).url : null;
+  const tijd = it.tijd || prive.instellingen.tijd;
+  prive.index++; prive.begin = prive.begin || Date.now();
+  Object.assign(state, {
+    fase: 'open', nummer: prive.index + 1, totaal: prive.volgorde.length, uitslag: null, pauze: false, speel: state.speel + 1, vooruit,
+    standVerborgen: prive.volgorde.length - prive.index <= prive.instellingen.verbergStandLaatste,
+    // Datum, titel en uitleg gaan pas bij de onthulling mee.
+    item: { id, soort: it.soort, vraag: it.vraag || '', tekst: it.tekst || '', media, tijd, deadline: Date.now() + tijd * 1000,
+      bonus: it.bonus ? { vraag: it.bonus.vraag, opties: it.bonus.opties } : null },
+  });
+  await bewaar();
+}
+async function sluit() { state.fase = 'dicht'; await bewaar(); }
+async function onthul() {
+  if (state.fase === 'open') await sluit(); // eerst dicht, dan pas de antwoorden ophalen
+  const it = nu(), antwoorden = await backend.antwoorden(code, it.id), teams = {};
+  const mediaNa = await maakMedia(it.mediaNa);
+  const nieuw = state.teams.map(t => {
+    const a = antwoorden[t.id];
+    const r = teams[t.id] = beoordeel(t.kaarten, it, a && { ...a, joker: a.joker && t.joker });
+    return { ...t, punten: t.punten + r.punten, joker: t.joker && !r.joker,
+      kaarten: r.goed ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
+  });
+  state.teams = nieuw;
+  state.uitslag = { datum: it.datum, titel: it.titel, uitleg: it.uitleg || '', mediaNa, teams, bonus: it.bonus ? it.bonus.opties[it.bonus.goed] : '' };
+  state.hoofd = [...state.hoofd, { id: it.id, soort: it.soort, datum: it.datum, titel: it.titel }];
+  state.fase = 'uitslag';
+  await bewaar();
+}
+async function overslaan() {
+  if (!confirm('Dit item overslaan? Het telt dan voor niemand.')) return;
+  prive.volgorde.splice(prive.index, 1); prive.index--;
+  await volgende();
+}
+// Inkorten haalt eerst andere items weg en pas daarna foto's, gelijk verdeeld over wat nog komt.
+async function inkorten() {
+  const rest = prive.volgorde.slice(prive.index + 1);
+  const n = parseInt(prompt(`Er komen nog ${rest.length} items. Hoeveel wil je er nog spelen? Foto's blijven zo lang mogelijk staan.`, rest.length), 10);
+  if (!Number.isInteger(n) || n < 0 || n >= rest.length) return;
+  let weg = rest.length - n;
+  const over = new Set(rest);
+  for (const groep of [rest.filter(i => items[i].soort !== 'foto'), rest.filter(i => items[i].soort === 'foto')]) {
+    const k = Math.min(weg, groep.length);
+    for (let i = 0; i < k; i++) over.delete(groep[Math.floor((i + .5) * groep.length / k)]);
+    weg -= k;
+  }
+  prive.volgorde = [...prive.volgorde.slice(0, prive.index + 1), ...rest.filter(i => over.has(i))];
+  state.totaal = prive.volgorde.length;
+  await bewaar();
+}
+
+function tempo() {
+  if (!prive.begin) return '';
+  const gedaan = prive.index + (/uitslag|stand|tijdlijn/.test(state.fase) ? 1 : 0), min = (Date.now() - prive.begin) / 60000;
+  const per = gedaan >= 3 ? min / gedaan : 1.8, klaar = new Date(Date.now() + (prive.volgorde.length - gedaan) * per * 60000);
+  return `${Math.round(min)} min bezig, klaar rond ${klaar.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+function tekenSpel() {
+  const f = state.fase, it = nu(), straks = items[prive.volgorde[prive.index + 1]], spelend = f === 'open' || f === 'dicht';
+  const hoofd = { lobby: ['Start met item 1', volgende], open: [binnen.length === state.teams.length ? 'Alle teams binnen: onthul' : 'Stop de tijd en onthul', onthul],
+    dicht: ['Onthul het antwoord', onthul], einde: null }[f];
+  const actie = f === 'einde' ? null : hoofd || (straks ? [`Start item ${prive.index + 2}`, volgende] : ['Toon de winnaar', volgende]);
+  const url = p => new URL(p, location.href).href;
+  main.innerHTML = `<div class="kop"><h1>${f === 'lobby' ? `Spelcode ${code}` : f === 'einde' ? 'Afgelopen' : `Item ${prive.index + 1} van ${prive.volgorde.length}`}</h1><span class="stil">${tempo()}</span></div>
+    ${f === 'lobby' ? `<section><h2>Open deze schermen</h2><div class="regel"><a class="knop" target="_blank" href="tv.html?spel=${code}">Tv-scherm</a>${isDemo ? state.teams.map(t => `<a class="knop" target="_blank" style="background:${TEAMSTIJL[t.id].kleur}" href="team.html?spel=${code}&team=${t.id}">${veilig(t.naam)}</a>`).join('') : ''}</div>
+      <p class="stil" style="margin-top:10px">${isDemo ? 'Kies in elk teamvenster hetzelfde team als op de knop.' : `Op een ander apparaat: ga naar ${veilig(url('index.html'))} en vul de spelcode in.`}</p></section>` : ''}
+    ${actie ? `<button class="knop hoofdknop ${f === 'open' ? 'stop' : ''}" id="hoofd">${actie[0]}</button>` : ''}
+    ${it && f !== 'einde' ? `<section class="nu">${f === 'open' ? '<span class="teller"></span>' : ''}<p class="jaar">${leesbaar(it.datum)}</p><p class="titel">${veilig(it.titel)}</p>
+      ${it.van ? `<p>Foto van ${veilig(it.van)}</p>` : ''}${it.uitleg ? `<p>${veilig(it.uitleg)}</p>` : ''}${it.bonus ? `<p>Bonus: ${veilig(it.bonus.opties[it.bonus.goed])}</p>` : ''}
+      ${spelend || f === 'uitslag' ? `<div class="regel" style="margin-top:12px"><button class="knop licht" id="opnieuw">Fragment opnieuw</button><button class="knop licht" id="pauze">${state.pauze ? 'Fragment verder' : 'Fragment pauzeren'}</button>
+      ${f === 'open' ? '<button class="knop licht" id="extra">15 seconden erbij</button>' : ''}${spelend ? '<button class="knop licht" id="over">Overslaan</button>' : ''}</div>` : ''}</section>` : ''}
+    <section><h2>Teams</h2><div class="stand">${state.teams.map(t => `<div>${kerstman(t.id)}<span><b>${veilig(t.naam)}</b><small>${
+      !bezet.includes(t.id) ? 'nog geen telefoon' : spelend ? (binnen.includes(t.id) ? 'antwoord binnen' : 'denkt na') : `${t.kaarten.length} op de tijdlijn${t.joker ? ', joker over' : ''}`}</small></span><b class="p">${t.punten}</b>
+      <span class="regel"><button class="klein" data-min="${t.id}" aria-label="Punt eraf">−</button><button class="klein" data-plus="${t.id}" aria-label="Punt erbij">+</button><button class="klein" data-vrij="${t.id}" ${bezet.includes(t.id) ? '' : 'hidden'}>Andere telefoon</button></span></div>`).join('')}</div></section>
+    <section><h2>Op de tv</h2><div class="regel">
+      ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="stand">Tussenstand</button><button class="knop licht" id="tijdlijn">Hele tijdlijn</button>` : ''}
+      ${!/lobby|einde/.test(f) && straks ? '<button class="knop licht" id="kort">Quiz inkorten</button>' : ''}
+      <a class="knop licht" target="_blank" href="tv.html?spel=${code}">Tv-scherm openen</a><button class="knop licht" id="terug">Naar het beginscherm</button></div>
+      ${straks && f !== 'lobby' ? `<p class="stil" style="margin-top:12px">Hierna: ${veilig(straks.titel)} (${leesbaar(straks.datum)})</p>` : ''}</section>`;
+  if (actie) knop('#hoofd', actie[1]);
+  knop('#opnieuw', async () => { state.speel++; state.pauze = false; await bewaar(); });
+  knop('#pauze', async () => { state.pauze = !state.pauze; await bewaar(); });
+  knop('#extra', async () => { state.item.deadline = Math.max(state.item.deadline, Date.now()) + 15000; state.item.tijd += 15; await bewaar(); });
+  knop('#over', overslaan); knop('#kort', inkorten);
+  knop('#stand', async () => { state.fase = 'stand'; await bewaar(); });
+  knop('#tijdlijn', async () => { state.fase = 'tijdlijn'; await bewaar(); });
+  knop('#terug', async () => { volger.stop(); code = null; await voorbereiden(); });
+  for (const [a, d] of [['min', -1], ['plus', 1]]) $$(`[data-${a}]`).forEach(b => { b.onclick = () => doe(async () => {
+    const t = state.teams.find(x => x.id === b.dataset[a]); t.punten = Math.max(0, t.punten + d); await bewaar(); }); });
+  $$('[data-vrij]').forEach(b => { b.onclick = () => doe(async () => {
+    if (confirm('Dit team loskoppelen van de huidige telefoon? Daarna kan een andere telefoon het team kiezen. Punten en tijdlijn blijven staan.')) await backend.vrijgeven(code, b.dataset.vrij); }); });
+  tik();
+}
+function tik() {
+  if (!code || !state || state.fase !== 'open') return;
+  const over = (state.item.deadline - Date.now()) / 1000;
+  if ($('.teller')) $('.teller').textContent = Math.max(0, Math.ceil(over));
+  if (over < -1.2 && !bezig) doe(sluit); // kleine marge voor antwoorden die nog onderweg zijn
+}
+setInterval(tik, 250);
+
+doe(async () => { if (await backend.ingelogd()) await voorbereiden(); else inloggen(); });

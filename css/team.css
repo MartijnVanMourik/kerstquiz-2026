@@ -1,0 +1,42 @@
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+header { background: var(--team, var(--nacht)); color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 3; }
+header .kerstman { width: 54px; flex: none; }
+header h1 { font-size: 24px; }
+header p { font-size: 15px; line-height: 1.25; opacity: .92; }
+header .tijd { margin-left: auto; font: 400 36px/1 var(--kop); font-variant-numeric: tabular-nums; }
+main { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 18px 16px 130px; }
+main > h2 { font-size: 26px; margin-bottom: 12px; }
+main > h2:not(:first-child) { margin-top: 28px; }
+.rustig { text-align: center; padding-top: 5vh; }
+.rustig .kerstman { width: 190px; }
+.rustig h2 { font-size: 32px; margin: 10px 0 8px; }
+.kiezen { display: grid; gap: 12px; }
+.kiezen button { display: grid; grid-template-columns: 78px 1fr; gap: 14px; align-items: center; text-align: left; border: 0; border-radius: 18px; padding: 12px 16px; color: #fff; line-height: 1.3; }
+.kiezen button:disabled { opacity: .4; }
+.kiezen h2 { font-size: 24px; }
+.kiezen .kerstman { width: 78px; background: #ffffff38; border-radius: 12px; }
+.decennia { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
+.decennia button { border: 0; background: #fff; border-radius: 14px; padding: 12px 6px 10px; box-shadow: inset 0 0 0 2px #c3d1e4; font: 400 27px/1.1 var(--kop); }
+.decennia button small { display: block; font: 600 13px/1.3 var(--tekst); color: #51648c; margin-top: 3px; }
+.decennia button[aria-pressed=true] { background: var(--nacht); color: #fff; box-shadow: none; }
+.decennia button[aria-pressed=true] small { color: #c3d1e8; }
+.rij { display: grid; gap: 8px; position: relative; padding-left: 26px; }
+.rij::before { content: ''; position: absolute; left: 9px; top: 8px; bottom: 8px; width: 4px; border-radius: 4px; background: #c3d1e4; }
+.kaart { position: relative; background: #fff; border-radius: 10px; padding: 9px 13px; line-height: 1.25; font-size: 16px; }
+.kaart b { font: 400 20px/1.2 var(--kop); margin-right: 8px; }
+.kaart::before { content: ''; position: absolute; left: -23px; top: 13px; width: 14px; height: 18px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 3px var(--ijs); }
+.plek { border: 2px dashed #8fa4cc; background: transparent; border-radius: 12px; padding: 13px; font-weight: 700; min-height: 52px; }
+.plek[aria-pressed=true] { background: var(--team); border: 2px solid var(--team); color: #fff; }
+.keuzes { display: flex; flex-wrap: wrap; gap: 8px; }
+.keuzes button { border: 0; background: #fff; box-shadow: inset 0 0 0 2px #c3d1e4; border-radius: 12px; padding: 11px 14px; font-weight: 700; min-height: 46px; text-align: left; }
+.keuzes button[aria-pressed=true] { background: var(--nacht); color: #fff; box-shadow: none; }
+.hint { color: #43557c; font-size: 15px; margin: -6px 0 12px; }
+.joker { display: flex; align-items: center; gap: 14px; margin-top: 28px; background: #fff; border-radius: 14px; padding: 12px 16px; line-height: 1.3; font-size: 16px; }
+.joker input { width: 26px; height: 26px; accent-color: var(--team); flex: none; }
+.vast { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--ijs); border-top: 2px solid #cfdbea; z-index: 3; }
+.vast .knop { width: 100%; max-width: 528px; margin: 0 auto; display: block; background: var(--team); font-size: 20px; }
+.vast p { text-align: center; font-size: 15px; margin-top: 6px; color: #43557c; }
+.uitkomst { font: 400 70px/1 var(--kop); margin: 10px 0 0; }
+.tl { margin-top: 34px; text-align: left; }
+.tl h3 { font-size: 20px; margin: 16px 0 8px; }
+.storing { background: #fff; border-left: 6px solid var(--fout); padding: 10px 16px; font-weight: 700; }

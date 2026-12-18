@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Kerstquiz</title>
+<link rel="stylesheet" href="css/basis.css">
+<style>
+body { background: var(--nacht); color: #fff; min-height: 100dvh; display: flex; flex-direction: column; justify-content: space-between; }
+main { width: min(440px, 100% - 40px); margin: 8vh auto 40px; }
+h1 { font-size: 54px; } main > p { margin: 10px 0 28px; color: #d5e0f0; }
+label { font-weight: 700; display: block; margin-bottom: 6px; }
+.veld { color: var(--nacht); font: 400 34px/1.2 var(--kop); letter-spacing: .12em; text-transform: uppercase; }
+form { display: grid; gap: 12px; } form .knop:first-of-type { background: var(--lamp); color: var(--nacht); }
+a.qm { color: #fff; display: inline-block; margin-top: 28px; }
+#land { position: relative; height: 190px; } .landschap { width: 100%; height: 100%; display: block; }
+</style></head>
+<body><main><h1>Kerstquiz</h1><p>De spelcode staat op de tv.</p>
+<form><div><label for="code">Spelcode</label><input class="veld" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" required></div>
+<button class="knop" value="team.html">Meedoen met ons team</button><button class="knop licht" value="tv.html">Dit apparaat is het tv-scherm</button></form>
+<a class="qm" href="quizmaster.html">Ik ben de quizmaster</a></main><div id="land"></div>
+<script type="module">
+import { landschap } from './js/plaatjes.js';
+document.querySelector('#land').innerHTML = landschap().replace('preserveAspectRatio="none"', 'preserveAspectRatio="xMaxYMax slice"');
+document.querySelector('form').onsubmit = e => { e.preventDefault();
+  location.href = `${e.submitter.value}?spel=${document.querySelector('#code').value.trim().toUpperCase()}`; };
+</script></body></html>

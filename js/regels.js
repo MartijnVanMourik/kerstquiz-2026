@@ -1,0 +1,151 @@
+// De spelregels. Geen scherm, geen netwerk: alles hier is los te testen
+// (zie test/regels.test.mjs).
+
+const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli',
+  'augustus', 'september', 'oktober', 'november', 'december'];
+export const SOORTEN = ['foto', 'muziek', 'film', 'nieuws'];
+
+// Een datum is '1987', '1987-06' of '1987-06-14'.
+export const jaarVan = d => parseInt(d, 10);
+export const decenniumVan = d => Math.floor(jaarVan(d) / 10) * 10;
+
+export function leesbaar(d) {
+  const [j, m, dag] = d.split('-');
+  if (!m) return j;
+  return (dag ? parseInt(dag, 10) + ' ' : '') + MAANDEN[parseInt(m, 10) - 1] + ' ' + j;
+}
+
+export function decenniumNaam(dec) {
+  return dec < 2000 ? `jaren ${String(dec % 100).padStart(2, '0')}` : `${dec}-${dec + 9}`;
+}
+
+// Vergelijkt zo precies als beide datums toelaten. Van een nummer weten we vaak
+// alleen het jaar: '1987' en '1987-06' gelden dan als gelijk (0).
+export function vergelijk(a, b) {
+  const n = Math.min(a.length, b.length);
+  const x = a.slice(0, n), y = b.slice(0, n);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+export const sorteer = kaarten =>
+  [...kaarten].sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0));
+
+export const inDecennium = (kaarten, dec) =>
+  sorteer(kaarten.filter(k => decenniumVan(k.datum) === dec));
+
+// Welke jaren horen bij een plek? Plek 0 ligt voor de eerste kaart, plek n na de laatste.
+export function jarenOpPlek(kaarten, dec, plek) {
+  const rij = inDecennium(kaarten, dec);
+  return {
+    van: plek > 0 ? jaarVan(rij[plek - 1].datum) : dec,
+    tot: plek < rij.length ? jaarVan(rij[plek].datum) : dec + 9,
+  };
+}
+
+export function plekTekst(kaarten, dec, plek) {
+  const rij = inDecennium(kaarten, dec);
+  const voor = rij[plek - 1], na = rij[plek];
+  if (!voor && !na) return decenniumNaam(dec);
+  if (!voor) return `${decenniumNaam(dec)}, voor ${leesbaar(na.datum)}`;
+  if (!na) return `${decenniumNaam(dec)}, na ${leesbaar(voor.datum)}`;
+  return `tussen ${leesbaar(voor.datum)} en ${leesbaar(na.datum)}`;
+}
+
+// antwoord = { decennium, plek, jaar, bonus, joker }
+// Punten: 1 voor de juiste plek, 1 extra voor het exacte jaar, 1 voor de
+// bonusvraag. De joker verdubbelt alles wat het team met dit item verdient.
+export function beoordeel(kaarten, item, antwoord) {
+  const uit = { goed: false, jaarGoed: false, bonusGoed: false, joker: false, punten: 0, marker: null, tekst: 'geen antwoord' };
+  if (!antwoord) return uit;
+  uit.joker = !!antwoord.joker;
+  if (item.bonus && antwoord.bonus === item.bonus.goed) uit.bonusGoed = true;
+  const { decennium: dec, plek } = antwoord;
+  if (Number.isInteger(dec) && Number.isInteger(plek)) {
+    const rij = inDecennium(kaarten, dec);
+    if (plek >= 0 && plek <= rij.length) {
+      uit.goed = decenniumVan(item.datum) === dec
+        && rij.slice(0, plek).every(k => vergelijk(k.datum, item.datum) <= 0)
+        && rij.slice(plek).every(k => vergelijk(k.datum, item.datum) >= 0);
+      uit.jaarGoed = uit.goed && antwoord.jaar === jaarVan(item.datum);
+      const r = jarenOpPlek(kaarten, dec, plek);
+      uit.marker = antwoord.jaar || (r.van + r.tot) / 2;
+      uit.tekst = antwoord.jaar ? String(antwoord.jaar) : plekTekst(kaarten, dec, plek);
+    }
+  }
+  uit.punten = (uit.goed + uit.jaarGoed + uit.bonusGoed) * (uit.joker ? 2 : 1);
+  return uit;
+}
+
+function husselen(rij) {
+  const r = [...rij];
+  for (let i = r.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [r[i], r[j]] = [r[j], r[i]];
+  }
+  return r;
+}
+
+// Zet foto's en andere items om en om. Uit veel willekeurige volgordes kiest hij
+// de beste: niet twee keer vlak na elkaar dezelfde persoon, soort of decennium.
+export function maakVolgorde(items, afwisselen = true) {
+  const mee = items.filter(i => !i.reserve);
+  if (!afwisselen) return mee.map(i => i.id);
+  const fotos = mee.filter(i => i.soort === 'foto'), rest = mee.filter(i => i.soort !== 'foto');
+  let beste = null, laagste = Infinity;
+  for (let p = 0; p < 400 && laagste > 0; p++) {
+    const a = husselen(fotos), b = husselen(rest), uit = [];
+    for (let i = 0; i < mee.length; i++) {
+      const fotoAchter = a.length * rest.length >= b.length * fotos.length;
+      uit.push(a.length && (fotoAchter || !b.length) ? a.shift() : b.shift());
+    }
+    let straf = 0;
+    uit.forEach((x, i) => {
+      const vorige = uit[i - 1], eerder = uit[i - 2];
+      if (vorige && decenniumVan(vorige.datum) === decenniumVan(x.datum)) straf += 1;
+      if (eerder && x.van && eerder.van === x.van) straf += 4;
+      if (eerder && x.soort !== 'foto' && eerder.soort === x.soort) straf += 2;
+    });
+    if (straf < laagste) { laagste = straf; beste = uit; }
+  }
+  return beste.map(i => i.id);
+}
+
+export function maakDecennia(items) {
+  const alle = items.map(i => decenniumVan(i.datum));
+  const uit = [];
+  for (let d = Math.min(...alle); d <= Math.max(...alle); d += 10) uit.push(d);
+  return uit;
+}
+
+// Loopt items.json na. bestanden = lijst met aanwezige bestandsnamen (of null).
+export function controleer(data, bestanden = null) {
+  const fouten = [], tips = [], gezien = new Set();
+  if (!data || !Array.isArray(data.items) || !data.items.length) {
+    return { fouten: ['Er staat geen lijst "items" in items.json.'], tips };
+  }
+  data.items.forEach((it, i) => {
+    const wie = `Item ${i + 1}${it.id ? ` (${it.id})` : ''}`;
+    if (!it.id) fouten.push(`${wie}: "id" ontbreekt.`);
+    else if (gezien.has(it.id)) fouten.push(`${wie}: dit id komt twee keer voor.`);
+    gezien.add(it.id);
+    if (!SOORTEN.includes(it.soort)) fouten.push(`${wie}: "soort" moet ${SOORTEN.join(', ')} zijn.`);
+    if (!it.titel) fouten.push(`${wie}: "titel" ontbreekt.`);
+    const d = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?$/.exec(typeof it.datum === 'string' ? it.datum : '');
+    if (!d || (d[2] && (+d[2] < 1 || +d[2] > 12)) || (d[3] && (+d[3] < 1 || +d[3] > 31))) {
+      fouten.push(`${wie}: "datum" moet tussen aanhalingstekens staan, als "1987", "1987-06" of "1987-06-14".`);
+    }
+    if (it.bonus && !(Array.isArray(it.bonus.opties) && it.bonus.opties[it.bonus.goed] !== undefined)) {
+      fouten.push(`${wie}: de bonusvraag mist "opties", of "goed" wijst geen optie aan (tellen begint bij 0).`);
+    }
+    if (!it.media && !it.youtube && !(it.soort === 'nieuws' && it.tekst)) {
+      tips.push(`${wie}: heeft geen foto, fragment of tekst.`);
+    }
+    for (const b of [it.media, it.mediaNa].filter(Boolean)) {
+      if (bestanden && !bestanden.includes(b)) fouten.push(`${wie}: bestand "${b}" staat niet in de opslag.`);
+      if (/\.(heic|heif|mov|avi|wmv|mkv)$/i.test(b)) tips.push(`${wie}: "${b}" speelt niet in elke browser af. Maak er jpg of mp4 van.`);
+    }
+    if (d && it.media && it.media.includes(d[1])) tips.push(`${wie}: het jaartal staat in de bestandsnaam "${it.media}".`);
+    if (d && `${it.vraag || ''} ${it.tekst || ''}`.includes(d[1])) tips.push(`${wie}: het jaartal staat al in de vraag of tekst.`);
+  });
+  return { fouten, tips };
+}

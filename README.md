@@ -1,0 +1,110 @@
+# Kerstquiz
+
+Een tijdlijnquiz voor in de huiskamer. Op de tv verschijnen foto's, nummers, filmfragmenten en
+nieuwsberichten. Ieder team kiest op één telefoon het decennium en de plek op de eigen tijdlijn.
+Vier kerstmannen racen door de polder naar de stolpboerderij.
+
+| Pagina | Voor wie |
+|---|---|
+| `index.html` | Beginscherm, spelcode invullen |
+| `tv.html` | Het scherm in de huiskamer |
+| `team.html` | De telefoon van een team (via de QR-code op de tv) |
+| `quizmaster.html` | Jouw bediening, op telefoon of laptop |
+
+## Eerst even proberen
+
+Zolang `config.js` leeg is, draait de quiz in **demomodus**: alles werkt dan als vensters in één browser.
+Start in deze map een webserver en open <http://localhost:8000/quizmaster.html>:
+
+    python3 -m http.server 8000
+
+Dubbelklikken op een html-bestand werkt niet, omdat browsers losse modules dan blokkeren.
+
+## Supabase instellen
+
+1. Maak een project op supabase.com.
+2. **SQL Editor**: plak `supabase/schema.sql` en klik op Run.
+3. **Authentication > Users > Add user**: maak een gebruiker voor jezelf, met wachtwoord, en bevestig het e-mailadres meteen (auto confirm).
+4. **SQL Editor**: zet je e-mailadres in `supabase/quizmaster.sql` en voer het uit. Er hoort één regel te verschijnen.
+5. Zet in de instellingen van Authentication nieuwe aanmeldingen uit. Een vreemd account kan zonder stap 4 niets, maar dit is netter.
+6. Zet de project-URL en de *publishable* (of *anon*) sleutel in `config.js`. Nooit de *secret* of *service_role* sleutel.
+
+Een gratis project wordt na een week zonder gebruik gepauzeerd. Open het dus kort voor de quiz nog een keer.
+
+## GitHub Pages
+
+Zet deze map in een repository en kies **Settings > Pages > Deploy from a branch > main / (root)**.
+Alleen de app staat dan openbaar. Zet je eigen foto's, fragmenten en `items.json` **niet** in de repository:
+die gaan naar de besloten opslag van Supabase. Lokaal kun je ze bewaren in `mijn-quiz/`, want die map slaat git over.
+
+## Je eigen items
+
+Maak een `items.json` (begin met een kopie van `demo/items.json`) en upload die samen met alle foto's en
+fragmenten op de quizmasterpagina. Die controleert meteen op ontbrekende bestanden, foute datums en jaartallen
+die het antwoord verklappen.
+
+```json
+{
+  "titel": "Kerstquiz 2026",
+  "instellingen": { "tijd": 35, "verbergStandLaatste": 5, "volgorde": "afwisselen" },
+  "items": [
+    { "id": "f01", "soort": "foto", "datum": "1994-07", "titel": "Kamperen op Texel",
+      "media": "f01.jpg", "van": "Anja", "uitleg": "De tent waaide de eerste nacht weg.",
+      "bonus": { "vraag": "Wie staat er links?", "opties": ["Anja", "Petra", "Kees"], "goed": 0 } },
+    { "id": "m01", "soort": "muziek", "datum": "1984", "titel": "Artiest - Nummer", "media": "m01.mp3" },
+    { "id": "n01", "soort": "nieuws", "datum": "2002-01-01", "titel": "Betalen met de euro",
+      "tekst": "Er komen nieuwe munten en biljetten uit de automaat.", "mediaNa": "n01.mp4" }
+  ]
+}
+```
+
+| Veld | Uitleg |
+|---|---|
+| `id` | Uniek, zonder jaartal. Verplicht |
+| `soort` | `foto`, `muziek`, `film` of `nieuws`. Verplicht |
+| `datum` | `"1987"`, `"1987-06"` of `"1987-06-14"`, altijd tussen aanhalingstekens. Verplicht |
+| `titel` | Verschijnt pas bij de onthulling en daarna op de tijdlijn. Verplicht |
+| `media` | Bestandsnaam: jpg, png, mp3, m4a of mp4. Geen jaartal in de naam |
+| `mediaNa` | Extra foto of fragment bij de onthulling |
+| `youtube` | `{ "id": "...", "start": 30, "eind": 50 }` in plaats van `media`. YouTube kan de titel of reclame tonen |
+| `vraag`, `tekst` | Eigen vraag en tekst tijdens het raden |
+| `uitleg` | Verhaal bij de onthulling |
+| `van` | Van wie de foto is. Alleen jij ziet dit; de volgorde houdt er rekening mee |
+| `bonus` | Meerkeuzevraag voor 1 punt. `goed` is het nummer van het juiste antwoord, tellend vanaf 0 |
+| `tijd` | Andere bedenktijd in seconden voor dit item |
+| `reserve` | `true`: het item doet niet mee |
+
+Met `"volgorde": "afwisselen"` wisselen foto's en andere items elkaar af in een gehusselde volgorde.
+Met `"vast"` houdt de quiz de volgorde van het bestand aan.
+
+Een fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:
+
+    ffmpeg -ss 65 -t 20 -i bron.mp4 -vf scale=-2:720 -c:v libx264 -crf 24 -c:a aac v01.mp4
+    ffmpeg -ss 65 -t 20 -i bron.mp3 -af "afade=out:st=18:d=2" m01.mp3
+
+## Spelregels
+
+- Goed decennium en goede plek: 1 punt, en het item komt op de tijdlijn van het team. Fout: het vervalt.
+- Exacte jaar geraden: 1 extra punt. Bonusvraag goed: 1 punt.
+- Eén joker per team: dubbele punten voor dat item.
+- Datums worden vergeleken zo precies als kan. Staat bij een van de twee alleen het jaar, dan is bij gelijke jaren de plek ervoor en erna goed.
+- Bij een gelijke stand wint het team met de meeste items op de tijdlijn.
+
+## Op de avond
+
+1. Open de quizmasterpagina, vul de teams in en kies **Spel klaarzetten**.
+2. Open op het apparaat bij de tv `index.html`, vul de spelcode in en kies **Dit apparaat is het tv-scherm**. Klik daarna één keer, anders houdt de browser het geluid tegen.
+3. Teams scannen de QR-code. De eerste telefoon die een team kiest, hoort bij dat team. Is een batterij leeg: **Andere telefoon**.
+4. De grote knop brengt je steeds naar de volgende stap. De tijd stopt vanzelf.
+
+Pagina per ongeluk gesloten? Open hem opnieuw: telefoons en tv gaan vanzelf verder, jij kiest **Verder spelen**.
+Loopt het uit: **Quiz inkorten** haalt eerst andere items weg en pas daarna foto's.
+
+Na afloop: verwijder het spel op de quizmasterpagina en maak in Supabase de opslagmap `quiz` leeg.
+
+## Techniek
+
+Gewone html, css en JavaScript, zonder bouwstap. `js/regels.js` bevat de spelregels, `js/backend.js` de
+koppeling met Supabase. Tests: `node --test`.
+
+Meegeleverd: supabase-js (MIT), qrcode-generator (MIT), lettertypen Lilita One en Figtree (OFL).
