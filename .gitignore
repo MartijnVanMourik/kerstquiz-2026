@@ -1,2 +1,14 @@
+# Eigen quizinhoud: hoort in de besloten opslag van Supabase, niet op GitHub
 mijn-quiz/
+/items.json
+*.heic
+*.HEIC
+
+# Systeembestanden en rommel
 .DS_Store
+Thumbs.db
+desktop.ini
+*.zip
+node_modules/
+.env
+.env.*

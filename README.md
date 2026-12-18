@@ -11,10 +11,26 @@ Vier kerstmannen racen door de polder naar de stolpboerderij.
 | `team.html` | De telefoon van een team (via de QR-code op de tv) |
 | `quizmaster.html` | Jouw bediening, op telefoon of laptop |
 
+**Live:** <https://martijnvanmourik.github.io/kerstquiz-2026/>
+De quizmaster logt in met het Supabase-account martijn@pinside.com (wachtwoord staat in de wachtwoordmanager).
+
+## Waar staat wat
+
+| Onderdeel | Plek |
+|---|---|
+| App (deze code) | GitHub Pages, branch `main`, map `/` |
+| Database, login en besloten opslag | Supabase, organisatie *Martijn privé*, project `kerstquiz-2026` (Frankfurt, gratis abonnement) |
+| Eigen foto's, fragmenten en `items.json` | Alleen in de opslagmap `quiz` van Supabase, nooit in deze repository |
+| Voorbeeldvragen | `demo/`, openbaar, zonder persoonlijke inhoud |
+
+De stappen hieronder onder *Supabase instellen* zijn voor dit project al gedaan. Ze staan er voor als je het ooit opnieuw moet opzetten.
+
 ## Eerst even proberen
 
-Zolang `config.js` leeg is, draait de quiz in **demomodus**: alles werkt dan als vensters in één browser.
-Start in deze map een webserver en open <http://localhost:8000/quizmaster.html>:
+Op de live site kies je op de quizmasterpagina **Voorbeeldvragen** om een proefronde te spelen.
+
+Wil je lokaal testen zonder Supabase, maak dan beide waarden in `config.js` leeg. De quiz draait dan in **demomodus**:
+alles werkt als vensters in één browser. Start in deze map een webserver en open <http://localhost:8000/quizmaster.html>:
 
     python3 -m http.server 8000
 
