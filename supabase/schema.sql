@@ -95,7 +95,10 @@ begin
   end if;
   insert into public.antwoorden (code, team, item, antwoord) values (p_code, p_team, p_item, p_antwoord)
     on conflict (code, team, item) do update set antwoord = excluded.antwoord, binnen_op = now();
-  update public.team_toegang set laatste_item = p_item where code = p_code and team = p_team;
+  -- Een concept (nog niet verstuurd) telt mee als de tijd om is, maar zet het team niet op "binnen".
+  if coalesce(p_antwoord ->> 'concept', 'false') <> 'true' then
+    update public.team_toegang set laatste_item = p_item where code = p_code and team = p_team;
+  end if;
   return 'ok';
 end $$;
 

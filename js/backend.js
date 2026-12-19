@@ -28,7 +28,7 @@ function maakDemo() {
       return {
         versie: s.versie, state: s.versie !== versie ? s.state : null,
         bezet: teams(code, 'toegang'),
-        binnen: item ? teams(code, 'a:' + item) : [],
+        binnen: item ? teams(code, 'a:' + item).filter(t => !(lees(sleutel(code, 'a:' + item, t)) || {}).concept) : [],
       };
     },
     async kies(code, team, token) {

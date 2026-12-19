@@ -14,6 +14,7 @@ let { token, team: teamId } = opslag.lees();
 if (!token) { token = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); opslag.zet({ token }); }
 
 let state = null, bezet = [], keuze = {}, verstuurd = null, bezig = false, volger;
+let conceptTimer = null, laatsteConcept = '';
 const ik = () => state.teams.find(t => t.id === teamId);
 
 function storing(tekst) { $('.storing').textContent = tekst; $('.storing').hidden = !tekst; }
@@ -72,9 +73,9 @@ function antwoordForm() {
   if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
   main.innerHTML = html;
   const gelijk = verstuurd && JSON.stringify(verstuurd) === JSON.stringify(k);
-  voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${gelijk ? '<p>Wijzigen kan tot de tijd om is.</p>' : ''}</div>`;
+  voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${gelijk ? '<p>Wijzigen kan tot de tijd om is.</p>' : k.plek !== undefined ? '<p>Vergeten te versturen? Jullie laatste keuze telt automatisch mee als de tijd om is.</p>' : ''}</div>`;
 
-  const zet = (o, naar) => { keuze = { ...keuze, ...o }; antwoordForm(); const el = naar && $(naar); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  const zet = (o, naar) => { keuze = { ...keuze, ...o }; clearTimeout(conceptTimer); conceptTimer = setTimeout(bewaarConcept, 400); antwoordForm(); const el = naar && $(naar); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $$('[data-dec]').forEach(b => { b.onclick = () => {
     const d = +b.dataset.dec, leeg = !inDecennium(t.kaarten, d).length;
     zet({ decennium: d, plek: leeg ? 0 : undefined, jaar: undefined }, '#stap2');
@@ -84,6 +85,17 @@ function antwoordForm() {
   $$('[data-bonus]').forEach(b => { b.onclick = () => zet({ bonus: +b.dataset.bonus }); });
   if ($('.joker input')) $('.joker input').onchange = e => zet({ joker: e.target.checked });
   $('.vast .knop').onclick = stuur;
+}
+
+// Bewaart de keuze stilletjes als concept. Vergeet een team op versturen te drukken,
+// dan telt deze keuze toch mee zodra de tijd om is.
+function bewaarConcept() {
+  if (!state || state.fase !== 'open' || keuze.plek === undefined || bezig) return;
+  const item = state.item.id, a = { ...keuze }, tekst = JSON.stringify([item, a]);
+  if (tekst === laatsteConcept || (verstuurd && JSON.stringify(verstuurd) === JSON.stringify(a))) return;
+  laatsteConcept = tekst;
+  backend.stuur(code, teamId, token, item, { ...a, concept: true })
+    .then(uit => { if (uit !== 'ok') laatsteConcept = ''; }).catch(() => { laatsteConcept = ''; });
 }
 
 async function stuur() {
@@ -130,6 +142,7 @@ function teken() {
 setInterval(() => {
   const el = $('header .tijd');
   if (el) el.textContent = state && state.fase === 'open' ? Math.ceil(Math.max(0, Math.min(state.item.tijd, (state.item.deadline - Date.now()) / 1000))) : '';
+  if (state && state.fase === 'open' && state.item.deadline - Date.now() < 2000) bewaarConcept(); // laatste kans
 }, 200);
 
 if (!code) location.href = 'index.html';
