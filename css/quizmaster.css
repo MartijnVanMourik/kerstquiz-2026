@@ -24,3 +24,10 @@ ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 3px 0; overflow-wrap: a
 .stand .klein { border: 0; background: var(--ijs); border-radius: 9px; min-width: 38px; height: 38px; font-weight: 800; padding: 0 10px; }
 .stand small { display: block; color: #43557c; }
 @media (max-width: 520px) { .ploeg { grid-template-columns: 48px 1fr; } .ploeg .kerstman { width: 48px; grid-row: span 2; } .stand > div { grid-template-columns: 44px 1fr auto; } .stand .regel { grid-column: 2 / -1; } .stand .kerstman { width: 44px; } }
+.testlijst { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.testlijst li { display: flex; gap: 12px; align-items: center; }
+.testlijst .klein { border: 0; background: var(--ijs); border-radius: 9px; height: 38px; padding: 0 12px; font-weight: 800; flex: none; }
+.testspeler { margin-top: 12px; position: sticky; top: 8px; z-index: 2; background: #fff; }
+.testspeler audio, .testspeler video, .testspeler img { width: 100%; max-height: 360px; }
+.yt { position: relative; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 8px; background: #000; }
+.yt iframe { position: absolute; left: 0; top: -70px; width: 100%; height: calc(100% + 140px); border: 0; }

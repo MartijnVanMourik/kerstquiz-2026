@@ -82,7 +82,8 @@ die het antwoord verklappen.
 | `titel` | Verschijnt pas bij de onthulling en daarna op de tijdlijn. Verplicht |
 | `media` | Bestandsnaam: jpg, png, mp3, m4a of mp4. Geen jaartal in de naam |
 | `mediaNa` | Extra foto of fragment bij de onthulling |
-| `youtube` | `{ "id": "...", "start": 30, "eind": 50 }` in plaats van `media`. YouTube kan de titel of reclame tonen |
+| `youtube` | In plaats van `media`: een link met tijdstip (`"https://youtu.be/abc123?t=65"`) of `{ "link": "...", "start": "1:05", "duur": 25 }`. Zonder eind duurt een fragment 20 seconden. Bij muziek klinkt alleen het geluid; met `"beeld": true` is de clip ook te zien |
+| `youtubeNa` | YouTube-fragment bij de onthulling, bijvoorbeeld het origineel na een instrumentale versie. Altijd met beeld |
 | `vraag`, `tekst` | Eigen vraag en tekst tijdens het raden |
 | `uitleg` | Verhaal bij de onthulling |
 | `van` | Van wie de foto is. Alleen jij ziet dit; de volgorde houdt er rekening mee |
@@ -93,7 +94,7 @@ die het antwoord verklappen.
 Met `"volgorde": "afwisselen"` wisselen foto's en andere items elkaar af in een gehusselde volgorde.
 Met `"vast"` houdt de quiz de volgorde van het bestand aan.
 
-Een fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:
+Een fragment testen kan op de quizmasterpagina onder **Fragmenten testen**. Een eigen fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:
 
     ffmpeg -ss 65 -t 20 -i bron.mp4 -vf scale=-2:720 -c:v libx264 -crf 24 -c:a aac v01.mp4
     ffmpeg -ss 65 -t 20 -i bron.mp3 -af "afade=out:st=18:d=2" m01.mp3

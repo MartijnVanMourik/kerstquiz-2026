@@ -1,5 +1,5 @@
 import { backend, volg, veilig, $, $$ } from './backend.js';
-import { leesbaar, jaarVan, decenniumVan, sorteer, jokersVan } from './regels.js';
+import { leesbaar, jaarVan, decenniumVan, sorteer, jokersVan, youtubeAdres } from './regels.js';
 import { kerstman, landschap, lichtsnoer, TEAMSTIJL } from './plaatjes.js';
 import qrcode from '../vendor/qrcode.mjs';
 
@@ -52,15 +52,27 @@ function mediaHtml(m, item) {
   }
   if (!m) return item.soort === 'muziek' ? PLAAT : `<div class="krant">${veilig(item.tekst || item.vraag)}</div>`;
   if (m.type === 'youtube') {
-    const q = new URLSearchParams({ autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, start: m.start || 0 });
-    if (m.eind) q.set('end', m.eind);
-    return `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.id)}?${q}" allow="autoplay; encrypted-media" title="Fragment"></iframe>`;
+    // De speler is hoger dan zijn kader, zodat de titelbalk en het logo buiten beeld vallen.
+    // Bij muziek is alleen het geluid te horen: de clip zou de artiest verraden.
+    const verborgen = item.soort === 'muziek' && m.beeld !== true;
+    const speler = `<div class="yt${verborgen ? ' verborgen' : ''}"><iframe src="${veilig(youtubeAdres(m))}" data-start="${m.start || 0}" allow="autoplay; encrypted-media" title="Fragment" tabindex="-1"></iframe></div>`;
+    return verborgen ? `<div class="plaatvak">${PLAAT}${speler}</div>` : speler;
   }
   if (m.type === 'geluid') return `${PLAAT}<audio src="${veilig(m.url)}"></audio>`;
   if (m.type === 'video') return `<video src="${veilig(m.url)}" playsinline></video>`;
   return `<img src="${veilig(m.url)}" alt="">`;
 }
 function speel(opnieuw) {
+  const yt = $('.yt iframe', podium);
+  if (yt) { // YouTube bedienen via berichten aan de speler
+    if (!opnieuw && yt._pauze === state.pauze) return;
+    const wasGepauzeerd = yt._pauze; yt._pauze = state.pauze;
+    const zeg = (func, args = []) => yt.contentWindow && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    if (state.pauze) zeg('pauseVideo');
+    else if (opnieuw && wasGepauzeerd !== undefined) { zeg('seekTo', [+yt.dataset.start, true]); zeg('playVideo'); }
+    else if (wasGepauzeerd) zeg('playVideo');
+    return;
+  }
   const el = $('audio, video', podium);
   if (!el) return;
   const stil = v => { const b = $('.beeld', podium); if (b) b.classList.toggle('stil', v); };

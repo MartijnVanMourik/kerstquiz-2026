@@ -1,5 +1,5 @@
 import { backend, isDemo, nieuweCode, volg, veilig, $, $$ } from './backend.js';
-import { beoordeel, jokersVan, MAX_JOKERS, controleer, leesbaar, maakDecennia, maakVolgorde, sorteer } from './regels.js';
+import { beoordeel, jokersVan, MAX_JOKERS, leesYoutube, youtubeAdres, controleer, leesbaar, maakDecennia, maakVolgorde, sorteer } from './regels.js';
 import { kerstman, TEAMSTIJL } from './plaatjes.js';
 
 const main = $('main');
@@ -51,11 +51,30 @@ async function voorbereiden(bron = isDemo ? 'demo' : 'mijn') {
     <section><h2>Teams</h2><div class="velden">${Object.entries(TEAMSTIJL).map(([id, s]) => `<div class="ploeg">${kerstman(id)}
       <input class="veld" data-naam="${id}" aria-label="Teamnaam" value="${veilig((ploegen[id] || {}).naam || s.naam)}"><input class="veld" data-leden="${id}" aria-label="Leden van ${veilig(s.naam)}" placeholder="Wie zitten erin?" value="${veilig((ploegen[id] || {}).leden)}"></div>`).join('')}</div>
       <p class="stil" style="margin-top:10px">Maak een teamnaam leeg als je met minder teams speelt.</p></section>
+    ${data && data.items && data.items.some(i => i.youtube || i.youtubeNa || i.media || i.mediaNa) ? `<section><h2>Fragmenten testen</h2>
+      <p class="stil">Speel elk fragment vooraf af. Zo zie je of het goed begint en of YouTube het niet blokkeert of met reclame begint. Bij muziek hoor je op de tv alleen het geluid.</p>
+      <div id="speler" class="testspeler" hidden></div>
+      <ul class="testlijst">${data.items.flatMap(i => [['youtube', 'media', ''], ['youtubeNa', 'mediaNa', ' (onthulling)']]
+        .filter(([y, m]) => i[y] || i[m]).map(([y, m, extra]) => `<li><button class="klein" data-test="${veilig(i.id)}" data-y="${y}" data-m="${m}">Afspelen</button>
+        <span>${leesbaar(i.datum)}: ${veilig(i.titel)}${extra}</span></li>`)).join('')}</ul></section>` : ''}
     <button class="knop hoofdknop" id="start" ${laadfout || rapport.fouten.length ? 'hidden' : ''}>Spel klaarzetten</button>`;
   knop('#mijn', () => voorbereiden('mijn')); knop('#demo', () => voorbereiden('demo'));
   knop('#verder', () => hervat(oud));
   knop('#weg', async () => { if (confirm(`Spel ${oud} verwijderen? De stand is dan weg.`)) { await backend.verwijder(oud); bewaard.zet('code', null); await voorbereiden(bron); } });
   knop('#start', () => klaarzetten(data, bron));
+  $$('[data-test]').forEach(b => { b.onclick = async () => {
+    const it = data.items.find(i => i.id === b.dataset.test), speler = $('#speler');
+    speler.hidden = false;
+    try {
+      const y = leesYoutube(it[b.dataset.y]), naam = it[b.dataset.m];
+      if (y) speler.innerHTML = `<div class="yt"><iframe src="${veilig(youtubeAdres(y))}" allow="autoplay; encrypted-media" title="Testfragment"></iframe></div><p class="stil">Van ${y.start} tot ${y.eind} seconden</p>`;
+      else if (naam) {
+        const url = veilig(await backend.mediaUrl(bron, naam)), soort = soortBestand(naam);
+        speler.innerHTML = soort === 'geluid' ? `<audio src="${url}" controls autoplay></audio>` : soort === 'video' ? `<video src="${url}" controls autoplay></video>` : `<img src="${url}" alt="">`;
+      } else speler.textContent = 'Deze link kan ik niet lezen.';
+    } catch (e) { speler.textContent = e.message; }
+    speler.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }; });
   if ($('#bestanden')) $('#bestanden').onchange = e => { const f = [...e.target.files]; doe(async () => { await uploaden(f); await voorbereiden('mijn'); }); };
 }
 
@@ -123,7 +142,7 @@ async function volgende() {
   if (!id) { state.fase = 'einde'; state.standVerborgen = false; state.item = null; return bewaar(); }
   const it = items[id];
   if (!it) throw new Error(`Item ${id} staat niet meer in items.json.`);
-  const media = it.youtube ? { type: 'youtube', ...it.youtube } : await maakMedia(it.media);
+  const media = it.youtube ? leesYoutube(it.youtube) : await maakMedia(it.media);
   const straks = items[prive.volgorde[prive.index + 2]];
   const vooruit = straks && straks.media && soortBestand(straks.media) === 'beeld' ? (await maakMedia(straks.media)).url : null;
   const tijd = it.tijd || prive.instellingen.tijd;
@@ -141,7 +160,7 @@ async function sluit() { state.fase = 'dicht'; await bewaar(); }
 async function onthul() {
   if (state.fase === 'open') await sluit(); // eerst dicht, dan pas de antwoorden ophalen
   const it = nu(), antwoorden = await backend.antwoorden(code, it.id), teams = {};
-  const mediaNa = await maakMedia(it.mediaNa);
+  const mediaNa = it.youtubeNa ? { ...leesYoutube(it.youtubeNa), beeld: true } : await maakMedia(it.mediaNa);
   const start = prive.index === 0; // het eerste item komt als startkaart bij iedereen op de tijdlijn
   const nieuw = state.teams.map(t => {
     const a = antwoorden[t.id];

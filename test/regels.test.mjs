@@ -78,3 +78,15 @@ test('decennia lopen door tot het huidige decennium', () => {
 test('geen jaartallen in de toekomst', () => {
   assert.deepEqual(R.jarenOpPlek([], 2020, 0, 2026), { van: 2020, tot: 2026 });
 });
+test('YouTube-links met tijdstip', () => {
+  const y = R.leesYoutube;
+  assert.deepEqual(y('https://youtu.be/dQw4w9WgXcQ?t=65'), { type: 'youtube', id: 'dQw4w9WgXcQ', start: 65, eind: 85, beeld: undefined });
+  assert.equal(y('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m5s').start, 65);
+  assert.equal(y({ link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', start: '1:05', duur: 25 }).eind, 90);
+  assert.equal(y({ id: 'dQw4w9WgXcQ', start: 30, eind: 50 }).eind, 50);
+  assert.equal(y('https://www.youtube.com/shorts/dQw4w9WgXcQ').id, 'dQw4w9WgXcQ');
+  assert.equal(y('geen link'), null);
+  assert.equal(y({ id: 'dQw4w9WgXcQ', start: 'abc' }), null);
+  assert.ok(R.youtubeAdres(y('https://youtu.be/dQw4w9WgXcQ?t=65')).includes('start=65&end=85') || R.youtubeAdres(y('https://youtu.be/dQw4w9WgXcQ?t=65')).includes('end=85'));
+  assert.equal(R.controleer({ items: [{ id: 'a', soort: 'muziek', datum: '1987', titel: 'x', youtube: 'kapot' }] }).fouten.length, 1);
+});

@@ -33,6 +33,45 @@ export const sorteer = kaarten =>
 export const inDecennium = (kaarten, dec) =>
   sorteer(kaarten.filter(k => decenniumVan(k.datum) === dec));
 
+// Een YouTube-fragment mag een link zijn ("https://youtu.be/abc?t=65") of een object
+// { id, start, eind, duur, beeld }. Tijden mogen seconden zijn of "1:05".
+// Zonder eind duurt een fragment standaard 20 seconden.
+export const STANDAARD_DUUR = 20;
+const seconden = v => {
+  if (v === undefined || v === null || v === '') return undefined;
+  if (typeof v === 'number') return v;
+  const t = String(v).trim().replace(/s$/, '');
+  if (/^\d+(\.\d+)?$/.test(t)) return parseFloat(t);
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);
+  if (m && (m[1] || m[2])) return (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+  const d = t.split(':').map(Number);
+  return d.every(n => Number.isFinite(n)) ? d.reduce((a, n) => a * 60 + n, 0) : NaN;
+};
+export function leesYoutube(v) {
+  if (!v) return null;
+  const o = typeof v === 'string' ? { link: v } : { ...v };
+  let { id, start } = o;
+  const link = o.link || (id && /[/.]/.test(id) ? id : null);
+  if (link) {
+    let u;
+    try { u = new URL(/^https?:/.test(link) ? link : 'https://' + link); } catch { return null; }
+    id = u.hostname.endsWith('youtu.be') ? u.pathname.slice(1).split('/')[0]
+      : u.searchParams.get('v') || (/\/(?:embed|shorts|live)\/([\w-]+)/.exec(u.pathname) || [])[1];
+    if (start === undefined) start = u.searchParams.get('t') || u.searchParams.get('start') || undefined;
+  }
+  if (!id || !/^[\w-]{6,20}$/.test(id)) return null;
+  const s = seconden(start) ?? 0, eind = seconden(o.eind), duur = seconden(o.duur);
+  if (!Number.isFinite(s) || (eind !== undefined && !Number.isFinite(eind)) || (duur !== undefined && !Number.isFinite(duur))) return null;
+  return { type: 'youtube', id, start: Math.floor(s), eind: Math.ceil(eind !== undefined ? eind : s + (duur || STANDAARD_DUUR)), beeld: o.beeld };
+}
+
+export function youtubeAdres(m, { autoplay = true } = {}) {
+  const q = new URLSearchParams({ autoplay: autoplay ? 1 : 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3,
+    disablekb: 1, fs: 0, modestbranding: 1, enablejsapi: 1, start: m.start || 0 });
+  if (m.eind) q.set('end', m.eind);
+  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.id)}?${q}`;
+}
+
 // Een plek is { decennium, plek }: het decennium is alleen een hulpmiddel om op de
 // telefoon snel te bladeren. Plek 0 ligt voor de eerste kaart van dat decennium,
 // plek n na de laatste. Wat telt, zijn de kaarten ervoor en erna op de hele tijdlijn.
@@ -155,6 +194,11 @@ export function controleer(data, bestanden = null) {
     }
     if (it.bonus && !(Array.isArray(it.bonus.opties) && it.bonus.opties[it.bonus.goed] !== undefined)) {
       fouten.push(`${wie}: de bonusvraag mist "opties", of "goed" wijst geen optie aan (tellen begint bij 0).`);
+    }
+    for (const [veld, w] of [['youtube', it.youtube], ['youtubeNa', it.youtubeNa]]) {
+      if (w && !leesYoutube(w)) fouten.push(`${wie}: "${veld}" is geen geldige YouTube-link of tijd.`);
+      const y = leesYoutube(w);
+      if (y && y.eind <= y.start) fouten.push(`${wie}: bij "${veld}" ligt het eind voor het begin.`);
     }
     if (!it.media && !it.youtube && !(it.soort === 'nieuws' && it.tekst)) {
       tips.push(`${wie}: heeft geen foto, fragment of tekst.`);
