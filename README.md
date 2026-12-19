@@ -105,6 +105,7 @@ Een fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:
 - Goede plek: 1 punt, en het item komt op de tijdlijn van het team. Fout: het vervalt.
 - Bonusvraag goed: 1 punt.
 - Exacte jaar geraden (en plek goed): geen punt, maar een extra joker. Fout raden kost niets.
+- Een team heeft nooit meer dan 3 jokers tegelijk; wie er al 3 heeft, verdient er geen bij.
 - Ieder team begint met één joker. Een joker verdubbelt de punten van één item; per item kan er maar één worden ingezet. Is de plek fout, dan is de joker weg.
 - Datums worden vergeleken zo precies als kan. Staat bij een van de twee alleen het jaar, dan is bij gelijke jaren de plek ervoor en erna goed.
 - Bij een gelijke stand wint het team met de meeste items op de tijdlijn.

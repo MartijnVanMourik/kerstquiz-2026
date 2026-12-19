@@ -70,3 +70,4 @@ test('controle vindt fouten', () => {
   const r = R.controleer({ items: [{ id: 'a', soort: 'foto', datum: 1987, titel: 'x', media: 'a.jpg' }, { id: 'a', soort: 'x', datum: '1987-13', titel: '' }] }, []);
   assert.equal(r.fouten.length, 6);
 });
+test('maximaal 3 jokers', () => assert.equal(R.MAX_JOKERS, 3));

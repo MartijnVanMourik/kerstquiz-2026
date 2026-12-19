@@ -63,7 +63,7 @@ function antwoordForm() {
     }
     if (k.plek !== undefined) {
       const { van, tot } = jarenOpPlek(t.kaarten, k.decennium, k.plek);
-      html += `<h2 id="stap3">Durven jullie het exacte jaar te noemen?</h2><p class="hint">Niet verplicht. Goed geraden levert een extra joker op. Fout kost niets.</p><div class="keuzes">${
+      html += `<h2 id="stap3">Durven jullie het exacte jaar te noemen?</h2><p class="hint">Niet verplicht. ${jokersVan(t) >= 3 ? 'Jullie hebben al 3 jokers, het maximum. Zet er eerst een in om een nieuwe te kunnen verdienen.' : 'Goed geraden levert een extra joker op (maximaal 3). Fout kost niets.'}</p><div class="keuzes">${
         Array.from({ length: tot - van + 1 }, (_, n) => van + n).map(j => `<button data-jaar="${j}" aria-pressed="${k.jaar === j}">${j}</button>`).join('')}</div>`;
     }
   }

@@ -88,6 +88,8 @@ export function beoordeel(kaarten, item, antwoord) {
   return uit;
 }
 
+export const MAX_JOKERS = 3;
+
 // Oude spellen bewaarden "joker: true"; nieuwe tellen jokers.
 export const jokersVan = t => (Number.isInteger(t.jokers) ? t.jokers : t.joker ? 1 : 0);
 
