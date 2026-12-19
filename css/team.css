@@ -25,6 +25,8 @@ main > h2:not(:first-child) { margin-top: 28px; }
 .kaart { position: relative; background: #fff; border-radius: 10px; padding: 9px 13px; line-height: 1.25; font-size: 16px; }
 .kaart b { font: 400 20px/1.2 var(--kop); margin-right: 8px; }
 .kaart::before { content: ''; position: absolute; left: -23px; top: 13px; width: 14px; height: 18px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 3px var(--ijs); }
+.kaart.buur { background: transparent; box-shadow: inset 0 0 0 2px #c3d1e4; color: #43557c; }
+.kaart.buur::before { background: #c3d1e4; }
 .plek { border: 2px dashed #8fa4cc; background: transparent; border-radius: 12px; padding: 13px; font-weight: 700; min-height: 52px; }
 .plek[aria-pressed=true] { background: var(--team); border: 2px solid var(--team); color: #fff; }
 .keuzes { display: flex; flex-wrap: wrap; gap: 8px; }

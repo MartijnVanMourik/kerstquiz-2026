@@ -1,5 +1,5 @@
 import { backend, volg, veilig, $, $$ } from './backend.js';
-import { leesbaar, jaarVan, inDecennium, jarenOpPlek, decenniumNaam } from './regels.js';
+import { leesbaar, inDecennium, jarenOpPlek, decenniumNaam, buren, jokersVan, decenniumVan } from './regels.js';
 import { kerstman, TEAMSTIJL } from './plaatjes.js';
 
 const q = new URLSearchParams(location.search), code = (q.get('spel') || '').toUpperCase();
@@ -21,11 +21,11 @@ function tekenKop() {
   if (!teamId) { kop.innerHTML = ''; return; }
   const t = ik();
   document.body.style.setProperty('--team', TEAMSTIJL[teamId].kleur);
-  kop.innerHTML = `<header>${kerstman(teamId)}<div><h1>${veilig(t.naam)}</h1><p>${state.standVerborgen ? 'Punten verborgen' : `${t.punten} ${t.punten === 1 ? 'punt' : 'punten'}`}</p></div><span class="tijd"></span></header>`;
+  kop.innerHTML = `<header>${kerstman(teamId)}<div><h1>${veilig(t.naam)}</h1><p>${state.standVerborgen ? 'Punten verborgen' : `${t.punten} ${t.punten === 1 ? 'punt' : 'punten'}`}, ${jokersVan(t)} ${jokersVan(t) === 1 ? 'joker' : 'jokers'}</p></div><span class="tijd"></span></header>`;
 }
 const tijdlijnHtml = t => !t.kaarten.length ? '' : `<div class="tl"><h2>Jullie tijdlijn</h2>${state.decennia.filter(d => inDecennium(t.kaarten, d).length).map(d =>
   `<h3>${decenniumNaam(d)}</h3><div class="rij">${inDecennium(t.kaarten, d).map(kaart).join('')}</div>`).join('')}</div>`;
-const kaart = k => `<div class="kaart"><b>${leesbaar(k.datum)}</b> ${veilig(k.titel)}</div>`;
+const kaart = (k, extra = '') => `<div class="kaart ${extra}"><b>${leesbaar(k.datum)}</b> ${veilig(k.titel)}</div>`;
 const rustig = (titel, tekst, extra = '') => { main.innerHTML = `<div class="rustig">${kerstman(teamId)}<h2>${titel}</h2><p>${tekst}</p>${extra}</div>${tijdlijnHtml(ik())}`; voet.innerHTML = ''; };
 
 function kiesTeam() {
@@ -49,19 +49,27 @@ function antwoordForm() {
   }).join('')}</div>`;
   if (k.decennium !== undefined) {
     const rij = inDecennium(t.kaarten, k.decennium);
-    if (rij.length) {
+    if (!t.kaarten.length) {
+      html += `<p class="hint" id="stap2" style="margin-top:14px">Jullie tijdlijn is nog leeg. Klopt het decennium, dan is dat een punt en komt dit item op jullie tijdlijn.</p>`;
+    } else {
+      // Laat ook de kaart vlak voor en vlak na dit decennium zien: daartussen schuif je.
+      const { voor, na } = buren(t.kaarten, k.decennium, 0), eerder = voor[voor.length - 1], later = na.find(x => decenniumVan(x.datum) > k.decennium);
       const plek = (p, tekst) => `<button class="plek" data-plek="${p}" aria-pressed="${k.plek === p}">${tekst}</button>`;
-      html += `<h2 id="stap2">Tik op de juiste plek</h2><div class="rij">${rij.map((r, p) =>
-        plek(p, p === 0 ? 'Hiervoor' : 'Hiertussen') + kaart(r)).join('')}${plek(rij.length, 'Hierna')}</div>`;
+      html += `<h2 id="stap2">${rij.length ? 'Tik op de juiste plek' : 'Hier komt hij te liggen'}</h2><div class="rij">
+        ${eerder ? kaart(eerder, 'buur') : ''}
+        ${rij.length ? rij.map((x, p) => plek(p, p === 0 && !eerder ? 'Hiervoor' : 'Hiertussen') + kaart(x)).join('') + plek(rij.length, later ? 'Hiertussen' : 'Hierna')
+          : plek(0, eerder && later ? 'Hiertussen' : eerder ? 'Hierna' : 'Hiervoor')}
+        ${later ? kaart(later, 'buur') : ''}</div>`;
     }
     if (k.plek !== undefined) {
       const { van, tot } = jarenOpPlek(t.kaarten, k.decennium, k.plek);
-      html += `<h2 id="stap3">Weet je het exacte jaar?</h2><p class="hint">Niet verplicht. Goed geraden is een extra punt.</p><div class="keuzes">${
+      html += `<h2 id="stap3">Durven jullie het exacte jaar te noemen?</h2><p class="hint">Niet verplicht. Goed geraden levert een extra joker op. Fout kost niets.</p><div class="keuzes">${
         Array.from({ length: tot - van + 1 }, (_, n) => van + n).map(j => `<button data-jaar="${j}" aria-pressed="${k.jaar === j}">${j}</button>`).join('')}</div>`;
     }
   }
   if (i.bonus) html += `<h2>Bonusvraag: ${veilig(i.bonus.vraag)}</h2><div class="keuzes">${i.bonus.opties.map((o, n) => `<button data-bonus="${n}" aria-pressed="${k.bonus === n}">${veilig(o)}</button>`).join('')}</div>`;
-  if (t.joker) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Je hebt er één voor de hele avond.</span></label>`;
+  const j = jokersVan(t);
+  if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
   main.innerHTML = html;
   const gelijk = verstuurd && JSON.stringify(verstuurd) === JSON.stringify(k);
   voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${gelijk ? '<p>Wijzigen kan tot de tijd om is.</p>' : ''}</div>`;
@@ -69,7 +77,7 @@ function antwoordForm() {
   const zet = (o, naar) => { keuze = { ...keuze, ...o }; antwoordForm(); const el = naar && $(naar); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $$('[data-dec]').forEach(b => { b.onclick = () => {
     const d = +b.dataset.dec, leeg = !inDecennium(t.kaarten, d).length;
-    zet({ decennium: d, plek: leeg ? 0 : undefined, jaar: undefined }, leeg ? '#stap3' : '#stap2');
+    zet({ decennium: d, plek: leeg ? 0 : undefined, jaar: undefined }, '#stap2');
   }; });
   $$('[data-plek]').forEach(b => { b.onclick = () => zet({ plek: +b.dataset.plek, jaar: undefined }, '#stap3'); });
   $$('[data-jaar]').forEach(b => { b.onclick = () => zet({ jaar: keuze.jaar === +b.dataset.jaar ? undefined : +b.dataset.jaar }); });
@@ -108,7 +116,7 @@ function teken() {
     antwoordForm();
   } else if (state.fase === 'uitslag') {
     const r = state.uitslag.teams[teamId], d = leesbaar(state.uitslag.datum);
-    const extra = [r.goed && 'plek goed', r.jaarGoed && 'exacte jaar goed', r.bonusGoed && 'bonusvraag goed', r.joker && (r.punten ? 'joker: dubbele punten' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
+    const extra = [r.goed && 'plek goed', r.jaarGoed && 'exacte jaar goed: een joker erbij', r.bonusGoed && 'bonusvraag goed', r.joker && (r.punten ? 'joker: dubbele punten' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
     rustig(r.goed ? 'Goed geplaatst' : r.punten ? 'Plek fout, bonus goed' : 'Helaas, deze valt af', `Het was ${d}: ${veilig(state.uitslag.titel)}.`,
       `<p class="uitkomst">+${r.punten}</p><p>${extra}</p>`);
     scrollTo(0, 0);

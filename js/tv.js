@@ -1,5 +1,5 @@
 import { backend, volg, veilig, $, $$ } from './backend.js';
-import { leesbaar, jaarVan, decenniumVan, sorteer } from './regels.js';
+import { leesbaar, jaarVan, decenniumVan, sorteer, jokersVan } from './regels.js';
 import { kerstman, landschap, lichtsnoer, TEAMSTIJL } from './plaatjes.js';
 import qrcode from '../vendor/qrcode.mjs';
 
@@ -94,7 +94,7 @@ function uitslag() {
   const i = state.item, u = state.uitslag, d = leesbaar(u.datum);
   const houBeeld = !u.mediaNa && $('.beeld', podium);
   const rijen = state.teams.map(t => {
-    const r = u.teams[t.id], extra = [r.jaarGoed && 'exacte jaar', r.bonusGoed && 'bonusvraag', r.joker && (r.punten ? 'joker: dubbel' : 'joker verspeeld')].filter(Boolean);
+    const r = u.teams[t.id], extra = [r.jaarGoed && 'exacte jaar: joker erbij', r.bonusGoed && 'bonusvraag', r.joker && (r.punten ? 'joker: dubbel' : 'joker verspeeld')].filter(Boolean);
     return `<div class="${r.goed ? 'raak' : ''}">${kerstman(t.id)}<span>${veilig(r.tekst)}${extra.length ? `<small>${extra.join(', ')}</small>` : ''}</span><span class="punt">${r.punten ? '+' + r.punten : '0'}</span></div>`;
   }).join('');
   const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p><h1>${veilig(u.titel)}</h1>
@@ -109,7 +109,7 @@ function uitslag() {
 }
 function stand() {
   podium.innerHTML = `<div class="banen">${state.teams.map(t => `<div class="baan">${kerstman(t.id)}
-    <div><h2>${veilig(t.naam)}</h2><p>${state.standVerborgen ? 'Verborgen tot het einde' : `${t.kaarten.length} op de tijdlijn${t.joker ? ', joker nog over' : ''}`}</p></div>
+    <div><h2>${veilig(t.naam)}</h2><p>${state.standVerborgen ? 'Verborgen tot het einde' : `${t.kaarten.length} op de tijdlijn, ${jokersVan(t)} ${jokersVan(t) === 1 ? 'joker' : 'jokers'}`}</p></div>
     ${lichtsnoer(state.decennia, state.standVerborgen ? [] : t.kaarten, { klein: true, kleur: TEAMSTIJL[t.id].kleur, breedte: 1100, hoogte: 92 })}
     <strong>${state.standVerborgen ? '?' : t.punten}</strong></div>`).join('')}</div>`;
 }

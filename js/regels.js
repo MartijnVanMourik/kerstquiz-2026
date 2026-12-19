@@ -33,48 +33,63 @@ export const sorteer = kaarten =>
 export const inDecennium = (kaarten, dec) =>
   sorteer(kaarten.filter(k => decenniumVan(k.datum) === dec));
 
-// Welke jaren horen bij een plek? Plek 0 ligt voor de eerste kaart, plek n na de laatste.
+// Een plek is { decennium, plek }: het decennium is alleen een hulpmiddel om op de
+// telefoon snel te bladeren. Plek 0 ligt voor de eerste kaart van dat decennium,
+// plek n na de laatste. Wat telt, zijn de kaarten ervoor en erna op de hele tijdlijn.
+export function buren(kaarten, dec, plek) {
+  const rij = sorteer(kaarten);
+  const eerder = rij.filter(k => decenniumVan(k.datum) < dec);
+  const binnen = inDecennium(kaarten, dec);
+  const later = rij.filter(k => decenniumVan(k.datum) > dec);
+  return { voor: [...eerder, ...binnen.slice(0, plek)], na: [...binnen.slice(plek), ...later] };
+}
+
+// Uit welke jaren kan een team kiezen? Uit het gekozen decennium, maar niet voorbij
+// de kaart ervoor of erna. Zo blijft de lijst kort, ook bij een lege tijdlijn.
 export function jarenOpPlek(kaarten, dec, plek) {
-  const rij = inDecennium(kaarten, dec);
+  const { voor, na } = buren(kaarten, dec, plek);
   return {
-    van: plek > 0 ? jaarVan(rij[plek - 1].datum) : dec,
-    tot: plek < rij.length ? jaarVan(rij[plek].datum) : dec + 9,
+    van: voor.length ? Math.max(dec, jaarVan(voor[voor.length - 1].datum)) : dec,
+    tot: na.length ? Math.min(dec + 9, jaarVan(na[0].datum)) : dec + 9,
   };
 }
 
 export function plekTekst(kaarten, dec, plek) {
-  const rij = inDecennium(kaarten, dec);
-  const voor = rij[plek - 1], na = rij[plek];
-  if (!voor && !na) return decenniumNaam(dec);
-  if (!voor) return `${decenniumNaam(dec)}, voor ${leesbaar(na.datum)}`;
-  if (!na) return `${decenniumNaam(dec)}, na ${leesbaar(voor.datum)}`;
-  return `tussen ${leesbaar(voor.datum)} en ${leesbaar(na.datum)}`;
+  if (!kaarten.length) return decenniumNaam(dec);
+  const { voor, na } = buren(kaarten, dec, plek);
+  const a = voor[voor.length - 1], b = na[0];
+  if (!a) return `voor ${leesbaar(b.datum)}`;
+  if (!b) return `na ${leesbaar(a.datum)}`;
+  return `tussen ${leesbaar(a.datum)} en ${leesbaar(b.datum)}`;
 }
 
 // antwoord = { decennium, plek, jaar, bonus, joker }
-// Punten: 1 voor de juiste plek, 1 extra voor het exacte jaar, 1 voor de
-// bonusvraag. De joker verdubbelt alles wat het team met dit item verdient.
+// Lege tijdlijn: het decennium moet kloppen. Daarna telt alleen de volgorde, net als
+// bij Hitster. Punten: 1 voor de goede plek, 1 voor de bonusvraag; de joker verdubbelt
+// dat. Het exacte jaar levert geen punt op maar een extra joker.
 export function beoordeel(kaarten, item, antwoord) {
   const uit = { goed: false, jaarGoed: false, bonusGoed: false, joker: false, punten: 0, marker: null, tekst: 'geen antwoord' };
   if (!antwoord) return uit;
   uit.joker = !!antwoord.joker;
   if (item.bonus && antwoord.bonus === item.bonus.goed) uit.bonusGoed = true;
   const { decennium: dec, plek } = antwoord;
-  if (Number.isInteger(dec) && Number.isInteger(plek)) {
-    const rij = inDecennium(kaarten, dec);
-    if (plek >= 0 && plek <= rij.length) {
-      uit.goed = decenniumVan(item.datum) === dec
-        && rij.slice(0, plek).every(k => vergelijk(k.datum, item.datum) <= 0)
-        && rij.slice(plek).every(k => vergelijk(k.datum, item.datum) >= 0);
-      uit.jaarGoed = uit.goed && antwoord.jaar === jaarVan(item.datum);
-      const r = jarenOpPlek(kaarten, dec, plek);
-      uit.marker = antwoord.jaar || (r.van + r.tot) / 2;
-      uit.tekst = antwoord.jaar ? String(antwoord.jaar) : plekTekst(kaarten, dec, plek);
+  if (Number.isInteger(dec) && Number.isInteger(plek) && plek >= 0 && plek <= inDecennium(kaarten, dec).length) {
+    if (!kaarten.length) uit.goed = decenniumVan(item.datum) === dec;
+    else {
+      const { voor, na } = buren(kaarten, dec, plek);
+      uit.goed = voor.every(k => vergelijk(k.datum, item.datum) <= 0) && na.every(k => vergelijk(k.datum, item.datum) >= 0);
     }
+    uit.jaarGoed = uit.goed && antwoord.jaar === jaarVan(item.datum);
+    const r = jarenOpPlek(kaarten, dec, plek);
+    uit.marker = antwoord.jaar || (r.van + r.tot) / 2;
+    uit.tekst = antwoord.jaar ? String(antwoord.jaar) : plekTekst(kaarten, dec, plek);
   }
-  uit.punten = (uit.goed + uit.jaarGoed + uit.bonusGoed) * (uit.joker ? 2 : 1);
+  uit.punten = (uit.goed + uit.bonusGoed) * (uit.joker ? 2 : 1);
   return uit;
 }
+
+// Oude spellen bewaarden "joker: true"; nieuwe tellen jokers.
+export const jokersVan = t => (Number.isInteger(t.jokers) ? t.jokers : t.joker ? 1 : 0);
 
 function husselen(rij) {
   const r = [...rij];

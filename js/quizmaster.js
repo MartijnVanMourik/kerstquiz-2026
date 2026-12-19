@@ -1,5 +1,5 @@
 import { backend, isDemo, nieuweCode, volg, veilig, $, $$ } from './backend.js';
-import { beoordeel, controleer, leesbaar, maakDecennia, maakVolgorde, sorteer } from './regels.js';
+import { beoordeel, jokersVan, controleer, leesbaar, maakDecennia, maakVolgorde, sorteer } from './regels.js';
 import { kerstman, TEAMSTIJL } from './plaatjes.js';
 
 const main = $('main');
@@ -82,7 +82,7 @@ async function verklein(b) {
 
 async function klaarzetten(data, bron) {
   const s = { tijd: 35, verbergStandLaatste: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
-  const teams = Object.keys(TEAMSTIJL).map(id => ({ id, naam: $(`[data-naam=${id}]`).value.trim(), leden: $(`[data-leden=${id}]`).value.trim(), punten: 0, kaarten: [], joker: true })).filter(t => t.naam);
+  const teams = Object.keys(TEAMSTIJL).map(id => ({ id, naam: $(`[data-naam=${id}]`).value.trim(), leden: $(`[data-leden=${id}]`).value.trim(), punten: 0, kaarten: [], jokers: 1 })).filter(t => t.naam);
   if (!teams.length) throw new Error('Vul minstens één teamnaam in.');
   bewaard.zet('teams', JSON.stringify(Object.fromEntries(teams.map(t => [t.id, t]))));
   items = Object.fromEntries(data.items.map(i => [i.id, i]));
@@ -144,8 +144,9 @@ async function onthul() {
   const mediaNa = await maakMedia(it.mediaNa);
   const nieuw = state.teams.map(t => {
     const a = antwoorden[t.id];
-    const r = teams[t.id] = beoordeel(t.kaarten, it, a && { ...a, joker: a.joker && t.joker });
-    return { ...t, punten: t.punten + r.punten, joker: t.joker && !r.joker,
+    const j = jokersVan(t);
+    const r = teams[t.id] = beoordeel(t.kaarten, it, a && { ...a, joker: !!a.joker && j > 0 });
+    return { ...t, punten: t.punten + r.punten, jokers: j - (r.joker ? 1 : 0) + (r.jaarGoed ? 1 : 0),
       kaarten: r.goed ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
   });
   state.teams = nieuw;
@@ -198,7 +199,7 @@ function tekenSpel() {
       ${spelend || f === 'uitslag' ? `<div class="regel" style="margin-top:12px"><button class="knop licht" id="opnieuw">Fragment opnieuw</button><button class="knop licht" id="pauze">${state.pauze ? 'Fragment verder' : 'Fragment pauzeren'}</button>
       ${f === 'open' ? '<button class="knop licht" id="extra">15 seconden erbij</button>' : ''}${spelend ? '<button class="knop licht" id="over">Overslaan</button>' : ''}</div>` : ''}</section>` : ''}
     <section><h2>Teams</h2><div class="stand">${state.teams.map(t => `<div>${kerstman(t.id)}<span><b>${veilig(t.naam)}</b><small>${
-      !bezet.includes(t.id) ? 'nog geen telefoon' : spelend ? (binnen.includes(t.id) ? 'antwoord binnen' : 'denkt na') : `${t.kaarten.length} op de tijdlijn${t.joker ? ', joker over' : ''}`}</small></span><b class="p">${t.punten}</b>
+      !bezet.includes(t.id) ? 'nog geen telefoon' : spelend ? (binnen.includes(t.id) ? 'antwoord binnen' : 'denkt na') : `${t.kaarten.length} op de tijdlijn, ${jokersVan(t)} ${jokersVan(t) === 1 ? 'joker' : 'jokers'}`}</small></span><b class="p">${t.punten}</b>
       <span class="regel"><button class="klein" data-min="${t.id}" aria-label="Punt eraf">−</button><button class="klein" data-plus="${t.id}" aria-label="Punt erbij">+</button><button class="klein" data-vrij="${t.id}" ${bezet.includes(t.id) ? '' : 'hidden'}>Andere telefoon</button></span></div>`).join('')}</div></section>
     <section><h2>Op de tv</h2><div class="regel">
       ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="stand">Tussenstand</button><button class="knop licht" id="tijdlijn">Hele tijdlijn</button>` : ''}

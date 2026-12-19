@@ -11,11 +11,20 @@ test('datums vergelijken zo precies als kan', () => {
   assert.equal(R.vergelijk('1987-05', '1987-06-14'), -1);
   assert.equal(R.vergelijk('1988', '1987-06'), 1);
 });
-test('leeg decennium: alleen het decennium telt', () => {
+test('lege tijdlijn: alleen het decennium telt', () => {
   assert.equal(R.beoordeel([], K('1985'), antw(1980, 0)).goed, true);
   assert.equal(R.beoordeel([], K('1990'), antw(1980, 0)).goed, false);
 });
-test('plek tussen kaarten', () => {
+test('daarna telt alleen de volgorde, zoals bij Hitster', () => {
+  const k = [K('1985'), K('2010')];
+  assert.equal(R.beoordeel(k, K('1995'), antw(1990, 0)).goed, true);
+  assert.equal(R.beoordeel(k, K('1995'), antw(2000, 0)).goed, true, 'leeg decennium ertussen is ook goed');
+  assert.equal(R.beoordeel(k, K('1995'), antw(1980, 1)).goed, true, 'na 1985 binnen de jaren 80');
+  assert.equal(R.beoordeel(k, K('1995'), antw(1980, 0)).goed, false, 'voor 1985');
+  assert.equal(R.beoordeel(k, K('1995'), antw(2010, 1)).goed, false, 'na 2010');
+  assert.equal(R.beoordeel(k, K('2020'), antw(2020, 0)).goed, true);
+});
+test('plek tussen kaarten binnen een decennium', () => {
   const k = [K('1983'), K('1987-06'), K('1995')];
   assert.equal(R.beoordeel(k, K('1985'), antw(1980, 1)).goed, true);
   assert.equal(R.beoordeel(k, K('1985'), antw(1980, 0)).goed, false);
@@ -28,14 +37,24 @@ test('zelfde jaar: zonder maand zijn beide kanten goed, met maand niet', () => {
   assert.equal(R.beoordeel(k, K('1987-08'), antw(1980, 0)).goed, false);
   assert.equal(R.beoordeel(k, K('1987-08'), antw(1980, 1)).goed, true);
 });
-test('punten, bonus en joker', () => {
+test('punten, bonus, joker en exacte jaar', () => {
   const it = { ...K('1985'), bonus: { goed: 2 } };
   assert.equal(R.beoordeel([], it, antw(1980, 0)).punten, 1);
-  assert.equal(R.beoordeel([], it, antw(1980, 0, { jaar: 1985 })).punten, 2);
-  assert.equal(R.beoordeel([], it, antw(1980, 0, { jaar: 1985, bonus: 2, joker: true })).punten, 6);
+  const jaar = R.beoordeel([], it, antw(1980, 0, { jaar: 1985 }));
+  assert.equal(jaar.punten, 1); assert.equal(jaar.jaarGoed, true);
+  assert.equal(R.beoordeel([], it, antw(1980, 0, { jaar: 1985, bonus: 2, joker: true })).punten, 4);
   assert.equal(R.beoordeel([], it, antw(1990, 0, { bonus: 2 })).punten, 1);
+  assert.equal(R.beoordeel([], it, antw(1990, 0, { jaar: 1985 })).jaarGoed, false);
   assert.equal(R.beoordeel([], it, null).punten, 0);
   assert.equal(R.beoordeel([], it, antw(1980, 5)).punten, 0);
+});
+test('jaarkeuze: binnen het decennium, niet voorbij de buren', () => {
+  const k = [K('1985'), K('1993'), K('2010')];
+  assert.deepEqual(R.jarenOpPlek(k, 1990, 0), { van: 1990, tot: 1993 });
+  assert.deepEqual(R.jarenOpPlek(k, 1990, 1), { van: 1993, tot: 1999 });
+  assert.deepEqual(R.jarenOpPlek(k, 1980, 1), { van: 1985, tot: 1989 });
+  assert.deepEqual(R.jarenOpPlek(k, 2000, 0), { van: 2000, tot: 2009 });
+  assert.deepEqual(R.jarenOpPlek([], 1990, 0), { van: 1990, tot: 1999 });
 });
 test('volgorde: 26 foto\'s en 24 andere wisselen af, reserve blijft weg', () => {
   const items = [];
