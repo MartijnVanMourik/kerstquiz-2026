@@ -101,7 +101,8 @@ Een fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:
 ## Spelregels
 
 - Een team kiest steeds een decennium en daarna de plek tussen de kaarten die het al heeft. Het decennium is alleen een hulpmiddel om te bladeren.
-- Bij een lege tijdlijn moet het decennium kloppen. Daarna telt alleen de volgorde, net als bij Hitster: elke plek tussen de juiste twee kaarten is goed.
+- Het eerste item is de startkaart: die komt altijd bij alle teams op de tijdlijn. Wie het decennium goed had, krijgt er een punt voor.
+- Daarna telt alleen de volgorde, net als bij Hitster: elke plek tussen de juiste twee kaarten is goed.
 - Goede plek: 1 punt, en het item komt op de tijdlijn van het team. Fout: het vervalt.
 - Bonusvraag goed: 1 punt.
 - Exacte jaar geraden (en plek goed): geen punt, maar een extra joker. Fout raden kost niets.

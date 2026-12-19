@@ -99,7 +99,7 @@ function uitslag() {
   }).join('');
   const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p><h1>${veilig(u.titel)}</h1>
     ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.bonus ? `<p class="kader">Bonus: ${veilig(u.bonus)}</p>` : ''}
-    <div class="scores">${rijen}</div></div>`;
+    ${u.start ? '<p class="kader">Startkaart: deze ligt nu bij alle teams op de tijdlijn.</p>' : ''}<div class="scores">${rijen}</div></div>`;
   if (houBeeld) { // het fragment speelt gewoon door
     $('.zij', podium).outerHTML = zij;
   } else {

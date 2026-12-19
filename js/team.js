@@ -129,8 +129,8 @@ function teken() {
   } else if (state.fase === 'uitslag') {
     const r = state.uitslag.teams[teamId], d = leesbaar(state.uitslag.datum);
     const extra = [r.goed && 'plek goed', r.jaarGoed && 'exacte jaar goed: een joker erbij', r.bonusGoed && 'bonusvraag goed', r.joker && (r.punten ? 'joker: dubbele punten' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
-    rustig(r.goed ? 'Goed geplaatst' : r.punten ? 'Plek fout, bonus goed' : 'Helaas, deze valt af', `Het was ${d}: ${veilig(state.uitslag.titel)}.`,
-      `<p class="uitkomst">+${r.punten}</p><p>${extra}</p>`);
+    rustig(state.uitslag.start ? (r.goed ? 'Goed decennium' : 'Startkaart erbij') : r.goed ? 'Goed geplaatst' : r.punten ? 'Plek fout, bonus goed' : 'Helaas, deze valt af', `Het was ${d}: ${veilig(state.uitslag.titel)}.`,
+      `<p class="uitkomst">+${r.punten}</p><p>${extra}</p>${state.uitslag.start ? '<p style="margin-top:8px">Dit is jullie startkaart: hij ligt nu op jullie tijdlijn. Vanaf nu telt alleen de volgorde.</p>' : ''}`);
     scrollTo(0, 0);
   } else if (state.fase === 'dicht') rustig('De tijd is om', 'Kijk naar de tv voor het antwoord.');
   else if (state.fase === 'lobby') rustig('Jullie doen mee', 'Leg de telefoon klaar. Het eerste item verschijnt op de tv.');

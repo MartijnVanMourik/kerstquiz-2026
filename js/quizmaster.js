@@ -142,15 +142,16 @@ async function onthul() {
   if (state.fase === 'open') await sluit(); // eerst dicht, dan pas de antwoorden ophalen
   const it = nu(), antwoorden = await backend.antwoorden(code, it.id), teams = {};
   const mediaNa = await maakMedia(it.mediaNa);
+  const start = prive.index === 0; // het eerste item komt als startkaart bij iedereen op de tijdlijn
   const nieuw = state.teams.map(t => {
     const a = antwoorden[t.id];
     const j = jokersVan(t);
     const r = teams[t.id] = beoordeel(t.kaarten, it, a && { ...a, joker: !!a.joker && j > 0 });
     return { ...t, punten: t.punten + r.punten, jokers: Math.min(MAX_JOKERS, j - (r.joker ? 1 : 0) + (r.jaarGoed ? 1 : 0)),
-      kaarten: r.goed ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
+      kaarten: r.goed || start ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
   });
   state.teams = nieuw;
-  state.uitslag = { datum: it.datum, titel: it.titel, uitleg: it.uitleg || '', mediaNa, teams, bonus: it.bonus ? it.bonus.opties[it.bonus.goed] : '' };
+  state.uitslag = { start, datum: it.datum, titel: it.titel, uitleg: it.uitleg || '', mediaNa, teams, bonus: it.bonus ? it.bonus.opties[it.bonus.goed] : '' };
   state.hoofd = [...state.hoofd, { id: it.id, soort: it.soort, datum: it.datum, titel: it.titel }];
   state.fase = 'uitslag';
   await bewaar();
