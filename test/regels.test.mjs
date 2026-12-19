@@ -71,3 +71,10 @@ test('controle vindt fouten', () => {
   assert.equal(r.fouten.length, 6);
 });
 test('maximaal 3 jokers', () => assert.equal(R.MAX_JOKERS, 3));
+test('decennia lopen door tot het huidige decennium', () => {
+  assert.deepEqual(R.maakDecennia([K('1955'), K('1987')], 2026), [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]);
+  assert.deepEqual(R.maakDecennia([K('1963')], 2031), [1960, 1970, 1980, 1990, 2000, 2010, 2020, 2030]);
+});
+test('geen jaartallen in de toekomst', () => {
+  assert.deepEqual(R.jarenOpPlek([], 2020, 0, 2026), { van: 2020, tot: 2026 });
+});

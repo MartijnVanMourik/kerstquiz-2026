@@ -46,11 +46,11 @@ export function buren(kaarten, dec, plek) {
 
 // Uit welke jaren kan een team kiezen? Uit het gekozen decennium, maar niet voorbij
 // de kaart ervoor of erna. Zo blijft de lijst kort, ook bij een lege tijdlijn.
-export function jarenOpPlek(kaarten, dec, plek) {
+export function jarenOpPlek(kaarten, dec, plek, nu = new Date().getFullYear()) {
   const { voor, na } = buren(kaarten, dec, plek);
   return {
     van: voor.length ? Math.max(dec, jaarVan(voor[voor.length - 1].datum)) : dec,
-    tot: na.length ? Math.min(dec + 9, jaarVan(na[0].datum)) : dec + 9,
+    tot: Math.min(na.length ? Math.min(dec + 9, jaarVan(na[0].datum)) : dec + 9, Math.max(nu, dec)), // geen jaren in de toekomst
   };
 }
 
@@ -127,10 +127,12 @@ export function maakVolgorde(items, afwisselen = true) {
   return beste.map(i => i.id);
 }
 
-export function maakDecennia(items) {
+// Van het oudste item tot en met het huidige decennium. Zo verraadt de tijdlijn niet
+// dat er geen recente items in de quiz zitten.
+export function maakDecennia(items, nu = new Date().getFullYear()) {
   const alle = items.map(i => decenniumVan(i.datum));
   const uit = [];
-  for (let d = Math.min(...alle); d <= Math.max(...alle); d += 10) uit.push(d);
+  for (let d = Math.min(...alle); d <= Math.max(...alle, Math.floor(nu / 10) * 10); d += 10) uit.push(d);
   return uit;
 }
 
