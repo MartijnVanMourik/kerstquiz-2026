@@ -90,3 +90,9 @@ test('YouTube-links met tijdstip', () => {
   assert.ok(R.youtubeAdres(y('https://youtu.be/dQw4w9WgXcQ?t=65')).includes('start=65&end=85') || R.youtubeAdres(y('https://youtu.be/dQw4w9WgXcQ?t=65')).includes('end=85'));
   assert.equal(R.controleer({ items: [{ id: 'a', soort: 'muziek', datum: '1987', titel: 'x', youtube: 'kapot' }] }).fouten.length, 1);
 });
+test('weergave: alleen een jaar staat midden in dat jaar', () => {
+  const v = R.sorteer([K('2019-09-15'), K('2019'), K('2019-03'), K('2018-12')]).map(k => k.datum);
+  assert.deepEqual(v, ['2018-12', '2019-03', '2019', '2019-09-15']);
+  assert.ok(R.tijdstip('2019-03') < R.tijdstip('2019') && R.tijdstip('2019') < R.tijdstip('2019-09-15'));
+  assert.equal(R.tijdstip('1987'), 1987.5);
+});

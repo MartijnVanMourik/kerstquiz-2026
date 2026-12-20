@@ -1,3 +1,4 @@
+import { sorteer, tijdstip } from './regels.js';
 // Alle tekeningen: de vier kerstmannen, het landschap en het lichtsnoer.
 
 export const TEAMSTIJL = {
@@ -80,6 +81,7 @@ export function landschap() {
 export function lichtsnoer(decennia, items, { nieuw = null, markers = [], kleur = null, breedte = 1840, hoogte = 200, klein = false } = {}) {
   const n = decennia.length, vak = breedte / n, top = klein ? 14 : 62, door = klein ? 12 : 26;
   const x = jaar => ((jaar - decennia[0] + .5) / (n * 10)) * breedte;
+  const xt = t => ((t - decennia[0]) / (n * 10)) * breedte; // t = jaar met maand als breuk
   const y = px => { const t = (px % vak) / vak; return top + door * 4 * t * (1 - t); };
   let pad = `M0 ${top}`, palen = '', lampen = '', vlag = '';
   decennia.forEach((d, i) => {
@@ -88,9 +90,13 @@ export function lichtsnoer(decennia, items, { nieuw = null, markers = [], kleur 
     if (!klein) palen += `<text class="decennium" x="${i * vak + 14}" y="${top - 16}">${d}</text>`;
   });
   palen += `<circle cx="${breedte}" cy="${top}" r="${klein ? 4 : 6}" fill="#8fa4cc"/>`;
-  const stapel = {};
-  items.forEach(it => {
-    const j = parseInt(it.datum, 10), px = x(j), h = stapel[j] = (stapel[j] || 0) + 1;
+  // Lampjes staan op hun maand. Liggen ze te dicht op elkaar, dan hangen ze onder elkaar,
+  // het vroegste bovenaan.
+  const geplaatst = [], r0 = klein ? 8 : 10;
+  sorteer(items).forEach(it => {
+    const j = parseInt(it.datum, 10), px = xt(tijdstip(it.datum));
+    const h = geplaatst.filter(p => Math.abs(p - px) < r0 * 1.8).length + 1;
+    geplaatst.push(px);
     const r = klein ? 8 : 10, py = y(px) + (klein ? 9 : 12) + (h - 1) * (r * 2 + 1);
     const is = it.id === nieuw;
     lampen += `<g class="lamp${is ? ' nieuw' : ''}" style="transform-origin:${px}px ${y(px)}px">

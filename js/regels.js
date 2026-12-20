@@ -27,8 +27,19 @@ export function vergelijk(a, b) {
   return x < y ? -1 : x > y ? 1 : 0;
 }
 
+// Voor de weergave: van een item met alleen een jaar weten we de maand niet, dus het
+// staat midden in dat jaar (tussen juni en juli). Voor de punten maakt dit niet uit:
+// daar telt vergelijk(), waarin een jaar gelijk is aan elke datum in dat jaar.
+const sleutel = d => (d.length === 4 ? d + '-06-99' : d.length === 7 ? d + '-99' : d);
 export const sorteer = kaarten =>
-  [...kaarten].sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0));
+  [...kaarten].sort((a, b) => { const x = sleutel(a.datum), y = sleutel(b.datum); return x < y ? -1 : x > y ? 1 : 0; });
+
+// Plek op een doorlopende tijdlijn: 1987 → 1987,5; juni 1987 → 1987,46; 14 juni 1987 → 1987,45.
+export function tijdstip(d) {
+  const [j, m, dag] = d.split('-').map(Number);
+  if (!m) return j + 0.5;
+  return j + (m - 1 + (dag ? (dag - 0.5) / 31 : 0.5)) / 12;
+}
 
 export const inDecennium = (kaarten, dec) =>
   sorteer(kaarten.filter(k => decenniumVan(k.datum) === dec));
