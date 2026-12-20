@@ -1,5 +1,5 @@
 import { backend, volg, veilig, $, $$ } from './backend.js';
-import { leesbaar, inDecennium, jarenOpPlek, decenniumNaam, buren, jokersVan, decenniumVan } from './regels.js';
+import { leesbaar, inDecennium, jarenOpPlek, decenniumNaam, buren, jokersVan, decenniumVan, plekTekst } from './regels.js';
 import { kerstman, TEAMSTIJL } from './plaatjes.js';
 
 const q = new URLSearchParams(location.search), code = (q.get('spel') || '').toUpperCase();
@@ -42,8 +42,21 @@ function kiesTeam() {
   }; });
 }
 
+// Een item met een bonusvraag gaat in twee stappen: eerst de plek versturen, die dan
+// vastligt, en pas daarna verschijnt de bonusvraag. Zo verraden de opties niets.
+function bonusForm() {
+  const t = ik(), i = state.item, v = verstuurd, k = keuze;
+  const plek = v.jaar ? `${v.jaar}` : plekTekst(t.kaarten, v.decennium, v.plek);
+  main.innerHTML = `<p class="hint">Jullie antwoord ligt vast: <b>${veilig(plek)}</b>${v.joker ? ', met joker' : ''}.</p>
+    <h2>Bonusvraag: ${veilig(i.bonus.vraag)}</h2><div class="keuzes">${i.bonus.opties.map((o, n) =>
+      `<button data-bonus="${n}" aria-pressed="${k.bonus === n}" ${bezig ? 'disabled' : ''}>${veilig(o)}</button>`).join('')}</div>`;
+  voet.innerHTML = `<div class="vast"><p>${v.bonus === undefined ? 'Tik op een antwoord: dat wordt meteen verstuurd.' : 'Bonusantwoord is binnen. Wijzigen kan tot de tijd om is.'}</p></div>`;
+  $$('[data-bonus]').forEach(b => { b.onclick = () => { keuze = { ...verstuurd, bonus: +b.dataset.bonus }; stuur(); }; });
+}
+
 function antwoordForm() {
   const t = ik(), i = state.item, k = keuze;
+  if (i.bonus && verstuurd) return bonusForm();
   let html = `<h2>In welk decennium?</h2><div class="decennia">${state.decennia.map(d => {
     const n = inDecennium(t.kaarten, d).length;
     return `<button data-dec="${d}" aria-pressed="${k.decennium === d}">${d}<small>${n ? `${n} ${n === 1 ? 'kaart' : 'kaarten'}` : 'nog leeg'}</small></button>`;
@@ -68,12 +81,12 @@ function antwoordForm() {
         Array.from({ length: tot - van + 1 }, (_, n) => van + n).map(j => `<button data-jaar="${j}" aria-pressed="${k.jaar === j}">${j}</button>`).join('')}</div>`;
     }
   }
-  if (i.bonus) html += `<h2>Bonusvraag: ${veilig(i.bonus.vraag)}</h2><div class="keuzes">${i.bonus.opties.map((o, n) => `<button data-bonus="${n}" aria-pressed="${k.bonus === n}">${veilig(o)}</button>`).join('')}</div>`;
   const j = jokersVan(t);
   if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
   main.innerHTML = html;
   const gelijk = verstuurd && JSON.stringify(verstuurd) === JSON.stringify(k);
-  voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${gelijk ? '<p>Wijzigen kan tot de tijd om is.</p>' : k.plek !== undefined ? '<p>Vergeten te versturen? Jullie laatste keuze telt automatisch mee als de tijd om is.</p>' : ''}</div>`;
+  voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : i.bonus ? 'Versturen, dan de bonusvraag' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${
+    i.bonus ? '<p>Na het versturen ligt jullie plek vast en volgt de bonusvraag.</p>' : gelijk ? '<p>Wijzigen kan tot de tijd om is.</p>' : k.plek !== undefined ? '<p>Vergeten te versturen? Jullie laatste keuze telt automatisch mee als de tijd om is.</p>' : ''}</div>`;
 
   const zet = (o, naar) => { keuze = { ...keuze, ...o }; clearTimeout(conceptTimer); conceptTimer = setTimeout(bewaarConcept, 400); antwoordForm(); const el = naar && $(naar); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $$('[data-dec]').forEach(b => { b.onclick = () => {
@@ -82,7 +95,6 @@ function antwoordForm() {
   }; });
   $$('[data-plek]').forEach(b => { b.onclick = () => zet({ plek: +b.dataset.plek, jaar: undefined }, '#stap3'); });
   $$('[data-jaar]').forEach(b => { b.onclick = () => zet({ jaar: keuze.jaar === +b.dataset.jaar ? undefined : +b.dataset.jaar }); });
-  $$('[data-bonus]').forEach(b => { b.onclick = () => zet({ bonus: +b.dataset.bonus }); });
   if ($('.joker input')) $('.joker input').onchange = e => zet({ joker: e.target.checked });
   $('.vast .knop').onclick = stuur;
 }

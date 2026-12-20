@@ -107,7 +107,7 @@ Een fragment testen kan op de quizmasterpagina onder **Fragmenten testen**. Een 
 - Het eerste item is de startkaart: die komt altijd bij alle teams op de tijdlijn. Wie het decennium goed had, krijgt er een punt voor.
 - Daarna telt alleen de volgorde, net als bij Hitster: elke plek tussen de juiste twee kaarten is goed.
 - Goede plek: 1 punt, en het item komt op de tijdlijn van het team. Fout: het vervalt.
-- Bonusvraag goed: 1 punt.
+- Bonusvraag goed: 1 punt. De bonusvraag verschijnt pas op de telefoon als een team zijn plek heeft verstuurd; die plek ligt dan vast. Zo verraden de opties niets, en snel zijn loont.
 - Exacte jaar geraden (en plek goed): geen punt, maar een extra joker. Fout raden kost niets.
 - Een team heeft nooit meer dan 3 jokers tegelijk; wie er al 3 heeft, verdient er geen bij.
 - Ieder team begint met één joker. Een joker verdubbelt de punten van één item; per item kan er maar één worden ingezet. Is de plek fout, dan is de joker weg.

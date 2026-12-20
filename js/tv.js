@@ -98,7 +98,7 @@ function vraag() {
   podium.innerHTML = `<div class="vraag"><div class="beeld">${mediaHtml(i.media, i)}</div><div class="zij">
     <p class="nummer">Item ${state.nummer} van ${state.totaal}</p><h1>${veilig(i.vraag || STANDAARDVRAAG[i.soort])}</h1>
     ${i.tekst && i.soort !== 'nieuws' ? `<p class="kader">${veilig(i.tekst)}</p>` : ''}
-    ${i.bonus ? `<p class="bonus"><b>Bonusvraag:</b> ${veilig(i.bonus.vraag)}</p>` : ''}
+    ${i.bonus ? '<p class="bonus"><b>Bonusvraag</b> op de telefoon, na het versturen van jullie antwoord</p>' : ''}
     <div class="klok"><span></span><i><b></b></i></div>
     <div class="binnen">${state.teams.map(t => `<div data-team="${t.id}">${kerstman(t.id)}</div>`).join('')}</div></div></div>`;
 }
