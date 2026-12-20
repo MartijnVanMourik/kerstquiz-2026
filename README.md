@@ -62,7 +62,7 @@ die het antwoord verklappen.
 ```json
 {
   "titel": "Kerstquiz 2026",
-  "instellingen": { "tijd": 35, "verbergStandLaatste": 5, "volgorde": "afwisselen" },
+  "instellingen": { "tijd": 35, "klokVoorEinde": 30, "verbergStandLaatste": 5, "volgorde": "afwisselen" },
   "items": [
     { "id": "f01", "soort": "foto", "datum": "1994-07", "titel": "Kamperen op Texel",
       "media": "f01.jpg", "van": "Anja", "uitleg": "De tent waaide de eerste nacht weg.",
@@ -90,6 +90,8 @@ die het antwoord verklappen.
 | `bonus` | Meerkeuzevraag voor 1 punt. `goed` is het nummer van het juiste antwoord, tellend vanaf 0 |
 | `tijd` | Andere bedenktijd in seconden voor dit item |
 | `reserve` | `true`: het item doet niet mee |
+
+De bedenktijd (`tijd`, standaard 35 seconden) begint bij een lang fragment pas te lopen als het fragment nog `klokVoorEinde` seconden duurt (standaard 30). Teams kunnen altijd al eerder antwoorden. Bij een fragment van 42 seconden begint de klok dus na 12 seconden.
 
 Met `"volgorde": "afwisselen"` wisselen foto's en andere items elkaar af in een gehusselde volgorde.
 Met `"vast"` houdt de quiz de volgorde van het bestand aan.

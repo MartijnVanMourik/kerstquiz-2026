@@ -100,7 +100,7 @@ async function verklein(b) {
 }
 
 async function klaarzetten(data, bron) {
-  const s = { tijd: 35, verbergStandLaatste: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
+  const s = { tijd: 35, klokVoorEinde: 30, verbergStandLaatste: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
   const teams = Object.keys(TEAMSTIJL).map(id => ({ id, naam: $(`[data-naam=${id}]`).value.trim(), leden: $(`[data-leden=${id}]`).value.trim(), punten: 0, kaarten: [], jokers: 1 })).filter(t => t.naam);
   if (!teams.length) throw new Error('Vul minstens één teamnaam in.');
   bewaard.zet('teams', JSON.stringify(Object.fromEntries(teams.map(t => [t.id, t]))));
@@ -137,6 +137,22 @@ const nu = () => items[prive.volgorde[prive.index]];
 const soortBestand = n => /\.(mp3|m4a|aac|ogg|wav)$/i.test(n) ? 'geluid' : /\.(mp4|webm|m4v|mov)$/i.test(n) ? 'video' : 'beeld';
 const maakMedia = async naam => naam ? { type: soortBestand(naam), url: await backend.mediaUrl(prive.bron, naam) } : null;
 
+// Hoe lang duurt een fragment? YouTube: uit de link. Eigen geluid of video: de browser
+// leest het even uit (hooguit 4 seconden wachten). Een foto of tekst: 0.
+async function duurVan(media) {
+  if (!media) return 0;
+  if (media.type === 'youtube') return Math.max(0, media.eind - media.start);
+  if (media.type !== 'geluid' && media.type !== 'video') return 0;
+  return new Promise(klaar => {
+    const el = document.createElement(media.type === 'video' ? 'video' : 'audio');
+    const t = setTimeout(() => klaar(0), 4000);
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => { clearTimeout(t); klaar(Number.isFinite(el.duration) ? el.duration : 0); };
+    el.onerror = () => { clearTimeout(t); klaar(0); };
+    el.src = media.url;
+  });
+}
+
 async function volgende() {
   const id = prive.volgorde[prive.index + 1];
   if (!id) { state.fase = 'einde'; state.standVerborgen = false; state.item = null; return bewaar(); }
@@ -146,12 +162,16 @@ async function volgende() {
   const straks = items[prive.volgorde[prive.index + 2]];
   const vooruit = straks && straks.media && soortBestand(straks.media) === 'beeld' ? (await maakMedia(straks.media)).url : null;
   const tijd = it.tijd || prive.instellingen.tijd;
+  // Bij een lang fragment begint de bedenktijd pas te lopen als het fragment nog
+  // 'klokVoorEinde' seconden duurt (standaard 30). Teams kunnen al eerder antwoorden.
+  const voorEinde = prive.instellingen.klokVoorEinde ?? 30;
+  const wacht = Math.max(0, (await duurVan(media)) - voorEinde);
   prive.index++; prive.begin = prive.begin || Date.now();
   Object.assign(state, {
     fase: 'open', nummer: prive.index + 1, totaal: prive.volgorde.length, uitslag: null, pauze: false, speel: state.speel + 1, vooruit,
     standVerborgen: prive.volgorde.length - prive.index <= prive.instellingen.verbergStandLaatste,
     // Datum, titel en uitleg gaan pas bij de onthulling mee.
-    item: { id, soort: it.soort, vraag: it.vraag || '', tekst: it.tekst || '', media, tijd, deadline: Date.now() + tijd * 1000,
+    item: { id, soort: it.soort, vraag: it.vraag || '', tekst: it.tekst || '', media, tijd, deadline: Date.now() + (wacht + tijd) * 1000,
       bonus: it.bonus ? { vraag: it.bonus.vraag, opties: it.bonus.opties } : null },
   });
   await bewaar();
@@ -243,7 +263,7 @@ function tekenSpel() {
 function tik() {
   if (!code || !state || state.fase !== 'open') return;
   const over = (state.item.deadline - Date.now()) / 1000;
-  if ($('.teller')) $('.teller').textContent = Math.max(0, Math.ceil(over));
+  if ($('.teller')) $('.teller').textContent = Math.max(0, Math.ceil(Math.min(state.item.tijd, over)));
   if (over < -1.2 && !bezig) doe(sluit); // kleine marge voor antwoorden die nog onderweg zijn
 }
 setInterval(tik, 250);
