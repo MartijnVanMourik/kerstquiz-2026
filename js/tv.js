@@ -1,6 +1,6 @@
 import { backend, volg, veilig, $, $$ } from './backend.js';
 import { leesbaar, jaarVan, decenniumVan, sorteer, jokersVan, youtubeAdres } from './regels.js';
-import { kerstman, landschap, lichtsnoer, TEAMSTIJL } from './plaatjes.js';
+import { kerstman, landschap, lichtsnoer, TEAMSTIJL, kerstboom, rendierSlee, kerstdorp } from './plaatjes.js';
 import qrcode from '../vendor/qrcode.mjs';
 
 const code = (new URLSearchParams(location.search).get('spel') || '').toUpperCase();
@@ -14,7 +14,7 @@ function pas() {
 addEventListener('resize', pas); pas();
 
 // ---------- de race ----------
-$('#race').innerHTML = landschap() + '<div id="renners"></div><div class="mistbank" hidden>De sneeuwstorm verbergt de stand tot het einde</div>';
+$('#race').innerHTML = landschap() + `<div id="dorp" hidden>${kerstdorp()}</div>` + '<div id="renners"></div><div class="mistbank" hidden>De sneeuwstorm verbergt de stand tot het einde</div>';
 function tekenRace() {
   const teams = state.teams, top = Math.max(...teams.map(t => t.punten));
   // Iedere punt is een stap. Het doel schuift alleen op als een team er te vroeg zou zijn.
@@ -38,6 +38,26 @@ function tekenRace() {
   });
   $('.mistbank').hidden = !state.standVerborgen;
   $('#renners').style.visibility = state.standVerborgen ? 'hidden' : '';
+}
+
+// ---------- kerstsfeer: lobby en pauze ----------
+const rendier = document.createElement('div');
+rendier.id = 'rendier'; rendier.hidden = true; rendier.innerHTML = rendierSlee();
+$('#doek').append(rendier);
+function sfeer() {
+  const aan = !!state && (state.fase === 'lobby' || !!state.kerstpauze);
+  $('#dorp').hidden = !aan; rendier.hidden = !aan;
+  const m = state && state.sfeer, nu = $('#sfeermuziek');
+  if (aan && gestart && m && m.id) {
+    if (nu) return;
+    // Het geluid van een kerstnummer, eindeloos herhaald. Pas na de klik op de startknop,
+    // want zonder klik spelen browsers geen geluid af.
+    const q = new URLSearchParams({ autoplay: 1, controls: 0, loop: 1, playlist: m.id, start: m.start || 0, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1 });
+    const f = document.createElement('iframe');
+    f.id = 'sfeermuziek'; f.allow = 'autoplay; encrypted-media'; f.title = 'Kerstmuziek'; f.tabIndex = -1;
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.id)}?${q}`;
+    $('#doek').append(f);
+  } else if (nu) nu.remove();
 }
 
 // ---------- beeld en geluid ----------
@@ -132,6 +152,11 @@ function tijdlijn() {
   podium.innerHTML = `<div class="kolommen" style="grid-template-columns:repeat(${per.length},1fr);font-size:${maat}px">${per.map((p, i) =>
     `<div><h2>${state.decennia[i]}</h2>${p.map(k => `<p${meeste > 10 ? ' style="-webkit-line-clamp:1"' : ''}><b>${jaarVan(k.datum)}</b> ${veilig(k.titel)}</p>`).join('')}</div>`).join('')}</div>`;
 }
+function pauze() {
+  const verder = Math.min(state.totaal, state.nummer + 1);
+  podium.innerHTML = `<div class="pauzescherm">${kerstboom()}<div><h1>Even pauze</h1>
+    <p>Tijd voor iets te drinken en wat lekkers.</p><p class="verder">Straks verder met item ${verder} van ${state.totaal}</p></div></div>`;
+}
 function einde() {
   const rij = [...state.teams].sort((a, b) => b.punten - a.punten || b.kaarten.length - a.kaarten.length);
   const eersten = rij.filter(t => t.punten === rij[0].punten && t.kaarten.length === rij[0].kaarten.length);
@@ -142,13 +167,16 @@ function einde() {
 }
 
 function teken() {
-  const sleutel = `${state.fase}|${state.item ? state.item.id : ''}`;
+  const sleutel = state.kerstpauze ? 'kerstpauze|' : `${state.fase}|${state.item ? state.item.id : ''}`;
   const vraagAlGetoond = getoond.endsWith('|' + (state.item && state.item.id)) && /^(open|dicht)/.test(getoond);
-  if (state.fase === 'dicht' ? !vraagAlGetoond : getoond !== sleutel || state.fase === 'lobby') {
+  sfeer();
+  if (state.kerstpauze) { if (getoond !== sleutel) pauze(); }
+  else if (state.fase === 'dicht' ? !vraagAlGetoond : getoond !== sleutel || state.fase === 'lobby') {
     ({ lobby, open: vraag, dicht: vraag, uitslag, stand, tijdlijn, einde })[state.fase]();
     if (state.fase === 'open') { speelTeller = state.speel; speel(true); }
   }
-  if (state.speel !== speelTeller) { speelTeller = state.speel; speel(true); } else if (/open|dicht|uitslag/.test(state.fase)) speel(false);
+  if (state.kerstpauze) { /* geen fragment tijdens de pauze */ }
+  else if (state.speel !== speelTeller) { speelTeller = state.speel; speel(true); } else if (/open|dicht|uitslag/.test(state.fase)) speel(false);
   getoond = sleutel;
   const u = state.fase === 'uitslag' ? state.uitslag : null;
   $('#snoer').innerHTML = lichtsnoer(state.decennia, state.hoofd, u ? {
@@ -172,7 +200,8 @@ setInterval(tik, 200);
 $('#start .knop').onclick = () => {
   gestart = true; $('#start').hidden = true;
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-  if (state && /open|dicht|uitslag/.test(state.fase)) speel(false);
+  if (state && /open|dicht|uitslag/.test(state.fase) && !state.kerstpauze) speel(false);
+  sfeer();
 };
 if ('wakeLock' in navigator) {
   const wakker = () => { if (!document.hidden) navigator.wakeLock.request('screen').catch(() => {}); };

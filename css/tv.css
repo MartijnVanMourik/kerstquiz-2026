@@ -91,3 +91,36 @@ html, body { height: 100%; overflow: hidden; background: var(--nacht); }
 #start h1 { font-size: clamp(34px, 5vw, 64px); }
 #start .knop { font-size: 24px; background: var(--lamp); color: var(--nacht); padding: 18px 34px; }
 #melding { position: absolute; right: 28px; bottom: 24px; z-index: 8; background: #fff; color: var(--nacht); padding: 12px 20px; border-radius: 12px; font-size: 24px; font-weight: 700; }
+
+/* kerstsfeer: lobby en pauze */
+#dorp { position: absolute; inset: 0; }
+#dorp[hidden], #rendier[hidden] { display: none; }
+.kerstdorp { position: absolute; inset: 0; width: 100%; height: 100%; }
+#rendier { position: absolute; left: 0; top: 10px; width: 520px; z-index: 3; pointer-events: none; animation: vlucht 26s linear infinite; }
+#rendier svg { display: block; width: 100%; }
+@keyframes vlucht { 0% { transform: translate(-600px, 40px); } 30% { transform: translate(700px, 0); } 60% { transform: translate(2000px, 30px); } 100% { transform: translate(2000px, 30px); } }
+.rendierslee .hert { animation: wip .45s ease-in-out infinite alternate; }
+.rendierslee .poot { transform-box: fill-box; transform-origin: 50% 0; animation: galop .45s ease-in-out infinite alternate; }
+.rendierslee .poot.b { animation-direction: alternate-reverse; }
+.rendierslee .neus { animation: twinkel .8s ease-in-out infinite alternate; }
+@keyframes galop { from { transform: rotate(30deg); } to { transform: rotate(-30deg); } }
+@keyframes wip { to { transform: translateY(-5px); } }
+.lichtje { animation: twinkel 1.6s ease-in-out infinite alternate; }
+.gloed, .vuurgloed, .neusgloed { opacity: .25; animation: gloei 1.4s ease-in-out infinite alternate; }
+.gloed { animation-duration: 2.4s; }
+@keyframes gloei { from { opacity: .12; } to { opacity: .32; } }
+@keyframes twinkel { from { opacity: 1; } to { opacity: .25; } }
+.kerstdorp .raam { animation: kaars 3.2s ease-in-out infinite alternate; }
+@keyframes kaars { from { opacity: 1; } to { opacity: .72; } }
+.kerstdorp .rook circle { fill: #c9d6e8; opacity: 0; animation: rook 4s ease-out infinite; }
+.kerstdorp .rook circle:nth-child(2) { animation-delay: 1.3s; } .kerstdorp .rook circle:nth-child(3) { animation-delay: 2.6s; }
+@keyframes rook { 0% { opacity: 0; transform: translateY(14px); } 30% { opacity: .55; } 100% { opacity: 0; transform: translateY(-24px); } }
+.kerstdorp .vlam { transform-box: fill-box; transform-origin: 50% 100%; animation: flakker .32s ease-in-out infinite alternate; }
+@keyframes flakker { from { transform: scale(1, 1) skewX(-3deg); } to { transform: scale(.92, 1.12) skewX(4deg); } }
+#sfeermuziek { position: absolute; right: 0; bottom: 0; width: 220px; height: 220px; border: 0; opacity: 0; pointer-events: none; }
+.pauzescherm { display: grid; grid-template-columns: 440px 1fr; gap: 80px; align-items: center; height: 100%; }
+.pauzescherm .kerstboom { width: 100%; height: 600px; display: block; }
+.pauzescherm h1 { font-size: 130px; color: var(--lamp); }
+.pauzescherm p { font-size: 40px; margin-top: 18px; color: #d5e0f0; }
+.pauzescherm .verder { font-size: 32px; color: var(--mist); margin-top: 40px; }
+@media (prefers-reduced-motion: reduce) { #rendier { animation: none; transform: translate(1300px, 20px); } .rendierslee *, .kerstdorp *, .kerstboom * { animation: none !important; } }

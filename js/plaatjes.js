@@ -114,3 +114,76 @@ export function lichtsnoer(decennia, items, { nieuw = null, markers = [], kleur 
   return `<svg class="snoer" viewBox="-12 0 ${breedte + 24} ${hoogte}" aria-hidden="true">
     <path d="${pad}" fill="none" stroke="#8fa4cc" stroke-width="${klein ? 2.5 : 4}"/>${palen}${lampen}${vlag}${spelden}</svg>`;
 }
+
+// ---------- kerstsfeer voor de lobby en de pauze ----------
+// Een versierde kerstboom met knipperende lampjes en een stralende ster.
+export function kerstboom(klasse = 'kerstboom') {
+  const kleuren = ['#ff5a5f', '#ffc24b', '#6fd3ff', '#9cf09c', '#ff9ad5'];
+  const lampjes = [[100, 62], [84, 84], [118, 90], [72, 118], [100, 112], [130, 124], [60, 152], [88, 150], [116, 156], [144, 150],
+    [52, 188], [80, 190], [108, 194], [136, 188], [158, 184], [68, 214], [124, 218]]
+    .map(([x, y], i) => `<circle class="lichtje" cx="${x}" cy="${y}" r="5" fill="${kleuren[i % 5]}" style="animation-delay:${(i * 0.37) % 1.6}s"/>`).join('');
+  return `<svg class="${klasse}" viewBox="0 0 200 270" aria-hidden="true">
+    <rect x="88" y="222" width="24" height="34" fill="#6b3a2c"/>
+    <path d="M100 30L150 110H50z" fill="#2a7d55"/><path d="M100 70L168 170H32z" fill="#23704b"/><path d="M100 120L184 232H16z" fill="#1f6b49"/>
+    <path d="M62 102q38 14 76 0M46 160q54 20 108 0M30 220q70 22 140 0" fill="none" stroke="#e9b949" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 110q8-6 16 0t16 0 16 0 16 0 16 0 16 0M32 170q9-6 17 0t17 0 17 0 17 0 17 0 17 0 17 0 17 0M16 232q10-6 21 0t21 0 21 0 21 0 21 0 21 0 21 0 21 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+    ${lampjes}
+    <circle class="gloed" cx="100" cy="26" r="26" fill="#ffe08a"/>
+    <path d="M100 6l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z" fill="#ffd76a"/></svg>`;
+}
+
+// De slee van de kerstman met twee rendieren; het voorste heeft een rode neus.
+export function rendierSlee() {
+  const hert = (x, neus) => `<g class="hert" transform="translate(${x} 0)">
+    <g class="poot a" stroke="#6e4630" stroke-width="7" stroke-linecap="round"><path d="M18 78v34"/><path d="M78 78v34"/></g>
+    <g class="poot b" stroke="#5c3a27" stroke-width="7" stroke-linecap="round"><path d="M30 78v34"/><path d="M90 78v34"/></g>
+    <ellipse cx="54" cy="70" rx="48" ry="20" fill="#8a5a3c"/><path d="M8 66q-12-4-14 6" stroke="#8a5a3c" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M92 62l14-30 12 4-10 32z" fill="#8a5a3c"/><ellipse cx="122" cy="34" rx="17" ry="12" fill="#8a5a3c"/>
+    <path d="M110 24l-6-18M106 14l-10-4M116 22l4-20M118 10l10-6" stroke="#d9b98c" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="124" cy="30" r="2.6" fill="#16264a"/>
+    ${neus ? '<circle class="neus" cx="139" cy="37" r="7" fill="#ff3b3b"/><circle cx="139" cy="37" r="13" fill="#ff3b3b" class="neusgloed"/>' : '<circle cx="138" cy="37" r="5" fill="#3a2418"/>'}
+    <path d="M96 66q8 6 18 2" stroke="#d8323c" stroke-width="5" fill="none"/><circle cx="104" cy="70" r="4" fill="#ffd76a"/></g>`;
+  return `<svg class="rendierslee" viewBox="0 0 560 140" aria-hidden="true">
+    <path d="M150 62L262 70M150 62L402 70" stroke="#e9d3a5" stroke-width="2.5" fill="none"/>
+    <g class="slee">
+      <path d="M12 96q-14 0-10 14 4 10 20 10h128q14 0 22-12" fill="none" stroke="#e9b949" stroke-width="6" stroke-linecap="round"/>
+      <path d="M20 40h104q30 0 34 30l-4 26H30q-14 0-16-14z" fill="#d8323c"/><path d="M20 40h104q30 0 34 30" fill="none" stroke="#ffd76a" stroke-width="5"/>
+      <path d="M46 10q-12 26 0 34h30q10-10 0-34z" fill="#c79a5d"/><rect x="82" y="18" width="24" height="24" rx="3" fill="#2a7d55"/><path d="M94 18v24M82 30h24" stroke="#ffd76a" stroke-width="3"/>
+      <circle cx="132" cy="22" r="11" fill="#f3c9a6"/><path d="M121 20q11-24 26 0z" fill="#d8323c"/><circle cx="148" cy="12" r="5" fill="#fff"/>
+      <path d="M122 26q10 16 21 0" fill="#fff"/><path d="M118 34h30v14h-30z" fill="#d8323c"/></g>
+    ${hert(200, false)}${hert(380, true)}</svg>`;
+}
+
+// Een kerstdorpje dat in de lobby en de pauze over het landschap van de race ligt.
+export function kerstdorp() {
+  const huis = (x, w, h, kleur, rook) => {
+    const y = 186 - h;
+    return `<g transform="translate(${x} ${y})">
+      ${rook ? `<rect x="${w * 0.66}" y="-26" width="12" height="26" fill="#5b2f25"/><g class="rook"><circle cx="${w * 0.66 + 6}" cy="-32" r="7"/><circle cx="${w * 0.66 + 10}" cy="-46" r="9"/><circle cx="${w * 0.66 + 4}" cy="-62" r="11"/></g>` : ''}
+      <path d="M-8 ${h * 0.42}L${w / 2} -14 ${w + 8} ${h * 0.42}z" fill="#6b3a2c"/><path d="M-8 ${h * 0.42}L${w / 2} -14 ${w / 2 + 10} -4 4 ${h * 0.42}z" fill="#f4f8fc"/>
+      <rect x="0" y="${h * 0.4}" width="${w}" height="${h * 0.6}" fill="${kleur}"/>
+      <rect class="raam" x="${w * 0.14}" y="${h * 0.54}" width="${w * 0.24}" height="${h * 0.22}" fill="#ffc857"/>
+      <rect class="raam" x="${w * 0.62}" y="${h * 0.54}" width="${w * 0.24}" height="${h * 0.22}" fill="#ffc857" style="animation-delay:1.3s"/>
+      <path d="M0 ${h * 0.4}h${w}" stroke="#fff" stroke-width="5"/></g>`;
+  };
+  const snoer = (x1, x2, y) => {
+    const n = Math.round((x2 - x1) / 26);
+    let lampen = '';
+    for (let i = 1; i < n; i++) {
+      const t = i / n, x = x1 + (x2 - x1) * t, yy = y + Math.sin(Math.PI * t) * 16;
+      lampen += `<circle class="lichtje" cx="${x.toFixed(1)}" cy="${(yy + 4).toFixed(1)}" r="4" fill="${['#ff5a5f', '#ffc24b', '#6fd3ff', '#9cf09c'][i % 4]}" style="animation-delay:${(i * 0.41) % 1.6}s"/>`;
+    }
+    return `<path d="M${x1} ${y}Q${(x1 + x2) / 2} ${y + 32} ${x2} ${y}" fill="none" stroke="#1a2c55" stroke-width="2"/>${lampen}`;
+  };
+  return `<svg class="kerstdorp" viewBox="0 0 1920 260" preserveAspectRatio="none" aria-hidden="true">
+    ${huis(400, 92, 96, '#8d3f34', true)}${huis(510, 70, 76, '#2f5d8a', false)}${huis(600, 104, 108, '#a8643a', true)}
+    ${snoer(446, 556, 128)}${snoer(556, 652, 134)}
+    <g transform="translate(880 0) scale(0.78)">${kerstboom('').replace('<svg class="" viewBox="0 0 200 270" aria-hidden="true">', '<g>').replace(/<\/svg>$/, '</g>')}</g>
+    <g transform="translate(1108 168)">
+      <ellipse class="vuurgloed" cx="26" cy="20" rx="70" ry="34" fill="#ff9a3c"/>
+      <g class="vlammen"><path class="vlam" d="M8 16q-6-22 10-38 0 16 8 18 2-12 10-18 10 20 4 38z" fill="#ff7a2f"/>
+      <path class="vlam" style="animation-delay:-.15s" d="M14 16q-2-14 8-24 2 10 6 12 2-6 6-10 6 12 2 22z" fill="#ffc24b"/></g>
+      <path d="M-2 16h56l-8 14H6z" fill="#2b2b36"/><path d="M8 30l-8 24M44 30l8 24M26 30v24" stroke="#2b2b36" stroke-width="4"/></g>
+    ${huis(1350, 86, 90, '#2f5d8a', true)}${huis(1452, 108, 112, '#8d3f34', true)}${huis(1576, 74, 80, '#a8643a', false)}
+    ${snoer(1394, 1506, 132)}${snoer(1506, 1612, 128)}</svg>`;
+}

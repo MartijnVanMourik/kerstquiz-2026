@@ -62,7 +62,8 @@ die het antwoord verklappen.
 ```json
 {
   "titel": "Kerstquiz 2026",
-  "instellingen": { "tijd": 35, "klokVoorEinde": 30, "verbergStandLaatste": 5, "jokerVanaf": 5, "volgorde": "afwisselen" },
+  "instellingen": { "tijd": 35, "klokVoorEinde": 30, "verbergStandLaatste": 5, "jokerVanaf": 5, "volgorde": "afwisselen",
+    "sfeermuziek": "https://www.youtube.com/watch?v=7N_NPUDUiQc&t=3" },
   "items": [
     { "id": "f01", "soort": "foto", "datum": "1994-07", "titel": "Kamperen op Texel",
       "media": "f01.jpg", "van": "Anja", "uitleg": "De tent waaide de eerste nacht weg.",
@@ -97,6 +98,8 @@ De bedenktijd (`tijd`, standaard 35 seconden) begint bij een lang fragment pas t
 
 Met `"volgorde": "afwisselen"` wisselen foto's en andere items elkaar af in een gehusselde volgorde: zijn er meer andere items dan foto's, dan komen die extra items vooraan, daarna om en om.
 Met `"vast"` houdt de quiz de volgorde van het bestand aan.
+
+`sfeermuziek` is een YouTube-link (met tijdstip) die eindeloos herhaald klinkt in de lobby en tijdens de pauze. In de lobby en de pauze staat er een kerstdorp op de tv en vliegt de arrenslee voorbij. De pauze zet je aan met **Pauze met kerstscherm** in het quizmasterscherm.
 
 Een fragment testen kan op de quizmasterpagina onder **Fragmenten testen**. Een eigen fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:
 

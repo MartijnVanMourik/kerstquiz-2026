@@ -108,7 +108,8 @@ async function klaarzetten(data, bron) {
   items = Object.fromEntries(data.items.map(i => [i.id, i]));
   const volgorde = maakVolgorde(data.items, s.volgorde === 'afwisselen');
   code = nieuweCode();
-  state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false, jokerVanaf: s.jokerVanaf };
+  state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false, jokerVanaf: s.jokerVanaf,
+    sfeer: s.sfeermuziek ? leesYoutube(s.sfeermuziek) : null, kerstpauze: false };
   prive = { bron, volgorde, index: -1, begin: null, instellingen: s };
   await bewaar(); bewaard.zet('code', code); begin();
 }
@@ -169,7 +170,7 @@ async function volgende() {
   const wacht = Math.max(0, (await duurVan(media)) - voorEinde);
   prive.index++; prive.begin = prive.begin || Date.now();
   Object.assign(state, {
-    fase: 'open', nummer: prive.index + 1, totaal: prive.volgorde.length, uitslag: null, pauze: false, speel: state.speel + 1, vooruit,
+    fase: 'open', nummer: prive.index + 1, totaal: prive.volgorde.length, uitslag: null, pauze: false, kerstpauze: false, speel: state.speel + 1, vooruit,
     standVerborgen: prive.volgorde.length - prive.index <= prive.instellingen.verbergStandLaatste,
     // Datum, titel en uitleg gaan pas bij de onthulling mee.
     item: { id, soort: it.soort, vraag: it.vraag || '', tekst: it.tekst || '', media, tijd, deadline: Date.now() + (wacht + tijd) * 1000,
@@ -245,6 +246,7 @@ function tekenSpel() {
       <span class="regel"><button class="klein" data-min="${t.id}" aria-label="Punt eraf">−</button><button class="klein" data-plus="${t.id}" aria-label="Punt erbij">+</button><button class="klein" data-vrij="${t.id}" ${bezet.includes(t.id) ? '' : 'hidden'}>Andere telefoon</button></span></div>`).join('')}</div></section>
     <section><h2>Op de tv</h2><div class="regel">
       ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="stand">Tussenstand</button><button class="knop licht" id="tijdlijn">Hele tijdlijn</button>` : ''}
+      ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="kerstpauze">${state.kerstpauze ? 'Pauze voorbij' : 'Pauze met kerstscherm'}</button>` : ''}
       ${!/lobby|einde/.test(f) && straks ? '<button class="knop licht" id="kort">Quiz inkorten</button>' : ''}
       <a class="knop licht" target="_blank" href="tv.html?spel=${code}">Tv-scherm openen</a><button class="knop licht" id="terug">Naar het beginscherm</button></div>
       ${straks && f !== 'lobby' ? `<p class="stil" style="margin-top:12px">Hierna: ${veilig(straks.titel)} (${leesbaar(straks.datum)})</p>` : ''}</section>`;
@@ -253,8 +255,13 @@ function tekenSpel() {
   knop('#pauze', async () => { state.pauze = !state.pauze; await bewaar(); });
   knop('#extra', async () => { state.item.deadline = Math.max(state.item.deadline, Date.now()) + 15000; state.item.tijd += 15; await bewaar(); });
   knop('#over', overslaan); knop('#kort', inkorten);
-  knop('#stand', async () => { state.fase = 'stand'; await bewaar(); });
-  knop('#tijdlijn', async () => { state.fase = 'tijdlijn'; await bewaar(); });
+  knop('#kerstpauze', async () => {
+    state.kerstpauze = !state.kerstpauze;
+    if (state.kerstpauze && state.fase === 'uitslag') state.fase = 'stand'; // na de pauze niet opnieuw het fragment
+    await bewaar();
+  });
+  knop('#stand', async () => { state.fase = 'stand'; state.kerstpauze = false; await bewaar(); });
+  knop('#tijdlijn', async () => { state.fase = 'tijdlijn'; state.kerstpauze = false; await bewaar(); });
   knop('#terug', async () => { volger.stop(); code = null; await voorbereiden(); });
   for (const [a, d] of [['min', -1], ['plus', 1]]) $$(`[data-${a}]`).forEach(b => { b.onclick = () => doe(async () => {
     const t = state.teams.find(x => x.id === b.dataset[a]); t.punten = Math.max(0, t.punten + d); await bewaar(); }); });

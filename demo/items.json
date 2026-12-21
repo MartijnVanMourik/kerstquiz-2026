@@ -1,6 +1,6 @@
 {
   "titel": "Kerstquiz 2026",
-  "instellingen": { "tijd": 35, "verbergStandLaatste": 3, "volgorde": "afwisselen" },
+  "instellingen": { "tijd": 35, "verbergStandLaatste": 3, "volgorde": "afwisselen", "sfeermuziek": "https://www.youtube.com/watch?v=7N_NPUDUiQc&t=3" },
   "items": [
     {"id": "f01", "soort": "foto", "datum": "1963-01", "titel": "Oma Riet op de schaats", "uitleg": "De sloot achter het huis lag weken dicht.", "media": "f01.jpg", "van": "Riet"},
     {"id": "f02", "soort": "foto", "datum": "1978-07", "titel": "Kamperen met de De Wits", "uitleg": "De eerste nacht waaide de tent weg.", "media": "f02.jpg", "van": "Kees"},
