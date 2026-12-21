@@ -100,14 +100,14 @@ async function verklein(b) {
 }
 
 async function klaarzetten(data, bron) {
-  const s = { tijd: 35, klokVoorEinde: 30, verbergStandLaatste: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
+  const s = { tijd: 35, klokVoorEinde: 30, verbergStandLaatste: 5, jokerVanaf: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
   const teams = Object.keys(TEAMSTIJL).map(id => ({ id, naam: $(`[data-naam=${id}]`).value.trim(), leden: $(`[data-leden=${id}]`).value.trim(), punten: 0, kaarten: [], jokers: 1 })).filter(t => t.naam);
   if (!teams.length) throw new Error('Vul minstens één teamnaam in.');
   bewaard.zet('teams', JSON.stringify(Object.fromEntries(teams.map(t => [t.id, t]))));
   items = Object.fromEntries(data.items.map(i => [i.id, i]));
   const volgorde = maakVolgorde(data.items, s.volgorde === 'afwisselen');
   code = nieuweCode();
-  state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false };
+  state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false, jokerVanaf: s.jokerVanaf };
   prive = { bron, volgorde, index: -1, begin: null, instellingen: s };
   await bewaar(); bewaard.zet('code', code); begin();
 }
@@ -185,7 +185,8 @@ async function onthul() {
   const nieuw = state.teams.map(t => {
     const a = antwoorden[t.id];
     const j = jokersVan(t);
-    const r = teams[t.id] = beoordeel(t.kaarten, it, a && { ...a, joker: !!a.joker && j > 0 });
+    const mag = prive.index + 1 >= (state.jokerVanaf ?? 1); // jokers pas vanaf een bepaald item
+    const r = teams[t.id] = beoordeel(t.kaarten, it, a && { ...a, joker: !!a.joker && j > 0 && mag });
     return { ...t, punten: t.punten + r.punten, jokers: Math.min(MAX_JOKERS, j - (r.joker ? 1 : 0) + (r.jaarGoed ? 1 : 0)),
       kaarten: r.goed || start ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
   });

@@ -82,7 +82,9 @@ function antwoordForm() {
     }
   }
   const j = jokersVan(t);
-  if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
+  const vanaf = state.jokerVanaf ?? 1;
+  if (j && state.nummer < vanaf) html += `<p class="hint">Jokers mogen vanaf item ${vanaf} worden ingezet. Nu nog item ${state.nummer}.</p>`;
+  else if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
   main.innerHTML = html;
   const gelijk = verstuurd && JSON.stringify(verstuurd) === JSON.stringify(k);
   voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : i.bonus ? 'Versturen, dan de bonusvraag' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${

@@ -62,7 +62,7 @@ die het antwoord verklappen.
 ```json
 {
   "titel": "Kerstquiz 2026",
-  "instellingen": { "tijd": 35, "klokVoorEinde": 30, "verbergStandLaatste": 5, "volgorde": "afwisselen" },
+  "instellingen": { "tijd": 35, "klokVoorEinde": 30, "verbergStandLaatste": 5, "jokerVanaf": 5, "volgorde": "afwisselen" },
   "items": [
     { "id": "f01", "soort": "foto", "datum": "1994-07", "titel": "Kamperen op Texel",
       "media": "f01.jpg", "van": "Anja", "uitleg": "De tent waaide de eerste nacht weg.",
@@ -112,6 +112,7 @@ Een fragment testen kan op de quizmasterpagina onder **Fragmenten testen**. Een 
 - Exacte jaar geraden (en plek goed): geen punt, maar een extra joker. Fout raden kost niets.
 - Een team heeft nooit meer dan 3 jokers tegelijk; wie er al 3 heeft, verdient er geen bij.
 - Ieder team begint met één joker. Een joker verdubbelt de punten van één item; per item kan er maar één worden ingezet. Is de plek fout, dan is de joker weg.
+- Jokers mogen pas vanaf item 5 worden ingezet (instelling `jokerVanaf`). Zo blijft het begin, met nog weinig kaarten, eerlijk.
 - Datums worden vergeleken zo precies als kan. Staat bij een van de twee alleen het jaar, dan is bij gelijke jaren de plek ervoor en erna goed.
 - Bij een gelijke stand wint het team met de meeste items op de tijdlijn.
 
