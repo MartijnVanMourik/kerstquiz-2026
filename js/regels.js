@@ -115,8 +115,9 @@ export function plekTekst(kaarten, dec, plek) {
 
 // antwoord = { decennium, plek, jaar, bonus, joker }
 // Lege tijdlijn: het decennium moet kloppen. Daarna telt alleen de volgorde, net als
-// bij Hitster. Punten: 1 voor de goede plek, 1 voor de bonusvraag; de joker verdubbelt
-// dat. Het exacte jaar levert geen punt op maar een extra joker.
+// bij Hitster. Punten: 1 voor de goede plek (2 met joker), 1 voor de bonusvraag (ook als
+// de plek fout is; de joker telt daar niet mee). Het exacte jaar levert geen punt op maar
+// een extra joker.
 export function beoordeel(kaarten, item, antwoord) {
   const uit = { goed: false, jaarGoed: false, bonusGoed: false, joker: false, punten: 0, marker: null, tekst: 'geen antwoord' };
   if (!antwoord) return uit;
@@ -134,7 +135,7 @@ export function beoordeel(kaarten, item, antwoord) {
     uit.marker = antwoord.jaar || (r.van + r.tot) / 2;
     uit.tekst = antwoord.jaar ? String(antwoord.jaar) : plekTekst(kaarten, dec, plek);
   }
-  uit.punten = (uit.goed + uit.bonusGoed) * (uit.joker ? 2 : 1);
+  uit.punten = uit.goed * (uit.joker ? 2 : 1) + uit.bonusGoed;
   return uit;
 }
 

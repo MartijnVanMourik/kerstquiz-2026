@@ -106,7 +106,7 @@ function uitslag() {
   const i = state.item, u = state.uitslag, d = leesbaar(u.datum);
   const houBeeld = !u.mediaNa && $('.beeld', podium);
   const rijen = state.teams.map(t => {
-    const r = u.teams[t.id], extra = [r.jaarGoed && 'exacte jaar: joker erbij', r.bonusGoed && 'bonusvraag', r.joker && (r.punten ? 'joker: dubbel' : 'joker verspeeld')].filter(Boolean);
+    const r = u.teams[t.id], extra = [r.jaarGoed && 'exacte jaar: joker erbij', r.bonusGoed && 'bonusvraag', r.joker && (r.goed ? 'joker: dubbel' : 'joker verspeeld')].filter(Boolean);
     return `<div class="${r.goed ? 'raak' : ''}">${kerstman(t.id)}<span>${veilig(r.tekst)}${extra.length ? `<small>${extra.join(', ')}</small>` : ''}</span><span class="punt">${r.punten ? '+' + r.punten : '0'}</span></div>`;
   }).join('');
   const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p>${u.van ? `<p class="wie">Foto van ${veilig(u.van)}</p>` : ''}<h1>${veilig(u.titel)}</h1>

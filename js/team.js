@@ -84,7 +84,7 @@ function antwoordForm() {
   const j = jokersVan(t);
   const vanaf = state.jokerVanaf ?? 1;
   if (j && state.nummer < vanaf) html += `<p class="hint">Jokers mogen vanaf item ${vanaf} worden ingezet. Nu nog item ${state.nummer}.</p>`;
-  else if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>Dubbele punten voor dit item. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
+  else if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>2 punten in plaats van 1 voor de goede plek. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
   main.innerHTML = html;
   const gelijk = verstuurd && JSON.stringify(verstuurd) === JSON.stringify(k);
   voet.innerHTML = `<div class="vast"><button class="knop" ${k.plek === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : i.bonus ? 'Versturen, dan de bonusvraag' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button>${
@@ -142,7 +142,7 @@ function teken() {
     antwoordForm();
   } else if (state.fase === 'uitslag') {
     const r = state.uitslag.teams[teamId], d = leesbaar(state.uitslag.datum);
-    const extra = [r.goed && 'plek goed', r.jaarGoed && 'exacte jaar goed: een joker erbij', r.bonusGoed && 'bonusvraag goed', r.joker && (r.punten ? 'joker: dubbele punten' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
+    const extra = [r.goed && 'plek goed', r.jaarGoed && 'exacte jaar goed: een joker erbij', r.bonusGoed && 'bonusvraag goed', r.joker && (r.goed ? 'joker: dubbel punt voor de plek' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
     rustig(state.uitslag.start ? (r.goed ? 'Goed decennium' : 'Startkaart erbij') : r.goed ? 'Goed geplaatst' : r.punten ? 'Plek fout, bonus goed' : 'Helaas, deze valt af', `Het was ${d}: ${veilig(state.uitslag.titel)}.`,
       `<p class="uitkomst">+${r.punten}</p><p>${extra}</p>${state.uitslag.start ? '<p style="margin-top:8px">Dit is jullie startkaart: hij ligt nu op jullie tijdlijn. Vanaf nu telt alleen de volgorde.</p>' : ''}`);
     scrollTo(0, 0);

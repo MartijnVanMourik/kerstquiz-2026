@@ -42,7 +42,8 @@ test('punten, bonus, joker en exacte jaar', () => {
   assert.equal(R.beoordeel([], it, antw(1980, 0)).punten, 1);
   const jaar = R.beoordeel([], it, antw(1980, 0, { jaar: 1985 }));
   assert.equal(jaar.punten, 1); assert.equal(jaar.jaarGoed, true);
-  assert.equal(R.beoordeel([], it, antw(1980, 0, { jaar: 1985, bonus: 2, joker: true })).punten, 4);
+  assert.equal(R.beoordeel([], it, antw(1980, 0, { jaar: 1985, bonus: 2, joker: true })).punten, 3); // joker alleen op de plek
+  assert.equal(R.beoordeel([], it, antw(1990, 0, { bonus: 2, joker: true })).punten, 1); // plek fout: joker weg, bonus telt
   assert.equal(R.beoordeel([], it, antw(1990, 0, { bonus: 2 })).punten, 1);
   assert.equal(R.beoordeel([], it, antw(1990, 0, { jaar: 1985 })).jaarGoed, false);
   assert.equal(R.beoordeel([], it, null).punten, 0);
