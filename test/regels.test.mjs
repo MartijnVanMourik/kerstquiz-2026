@@ -96,3 +96,16 @@ test('weergave: alleen een jaar staat midden in dat jaar', () => {
   assert.ok(R.tijdstip('2019-03') < R.tijdstip('2019') && R.tijdstip('2019') < R.tijdstip('2019-09-15'));
   assert.equal(R.tijdstip('1987'), 1987.5);
 });
+
+test('een item met "laatste" komt altijd achteraan', () => {
+  const items = [
+    { id: 'slot', soort: 'muziek', datum: '2003-06', laatste: true },
+    ...Array.from({ length: 8 }, (_, i) => ({ id: 'f' + i, soort: i % 2 ? 'foto' : 'film', datum: `${1960 + i * 8}` })),
+  ];
+  for (let k = 0; k < 20; k++) {
+    const v = R.maakVolgorde(items);
+    assert.equal(v.length, 9);
+    assert.equal(v.at(-1), 'slot');
+  }
+  assert.equal(R.maakVolgorde(items, false).at(-1), 'slot');
+});

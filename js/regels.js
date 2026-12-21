@@ -154,9 +154,13 @@ function husselen(rij) {
 
 // Zet foto's en andere items om en om. Uit veel willekeurige volgordes kiest hij
 // de beste: niet twee keer vlak na elkaar dezelfde persoon, soort of decennium.
+// Items met "laatste": true komen altijd achteraan, in de volgorde van items.json.
 export function maakVolgorde(items, afwisselen = true) {
-  const mee = items.filter(i => !i.reserve);
-  if (!afwisselen) return mee.map(i => i.id);
+  const alle = items.filter(i => !i.reserve);
+  const slot = alle.filter(i => i.laatste).map(i => i.id);
+  const mee = alle.filter(i => !i.laatste);
+  if (!mee.length) return slot;
+  if (!afwisselen) return [...mee.map(i => i.id), ...slot];
   const fotos = mee.filter(i => i.soort === 'foto'), rest = mee.filter(i => i.soort !== 'foto');
   let beste = null, laagste = Infinity;
   for (let p = 0; p < 400 && laagste > 0; p++) {
@@ -174,7 +178,7 @@ export function maakVolgorde(items, afwisselen = true) {
     });
     if (straf < laagste) { laagste = straf; beste = uit; }
   }
-  return beste.map(i => i.id);
+  return [...beste.map(i => i.id), ...slot];
 }
 
 // Van het oudste item tot en met het huidige decennium. Zo verraadt de tijdlijn niet

@@ -90,6 +90,7 @@ die het antwoord verklappen.
 | `bonus` | Meerkeuzevraag voor 1 punt. `goed` is het nummer van het juiste antwoord, tellend vanaf 0 |
 | `tijd` | Andere bedenktijd in seconden voor dit item |
 | `reserve` | `true`: het item doet niet mee |
+| `laatste` | `true`: het item komt altijd als laatste vraag |
 
 De bedenktijd (`tijd`, standaard 35 seconden) begint bij een lang fragment pas te lopen als het fragment nog `klokVoorEinde` seconden duurt (standaard 30). Teams kunnen altijd al eerder antwoorden. Bij een fragment van 42 seconden begint de klok dus na 12 seconden.
 
