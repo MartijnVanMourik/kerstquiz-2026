@@ -81,7 +81,7 @@ die het antwoord verklappen.
 | `datum` | `"1987"`, `"1987-06"` of `"1987-06-14"`, altijd tussen aanhalingstekens. Verplicht |
 | `titel` | Verschijnt pas bij de onthulling en daarna op de tijdlijn. Verplicht |
 | `media` | Bestandsnaam: jpg, png, mp3, m4a of mp4. Geen jaartal in de naam |
-| `mediaNa` | Extra foto of fragment bij de onthulling |
+| `mediaNa` | Extra foto of fragment bij de onthulling. Afspraak voor foto's: `ro-2.jpg` bij de vraag, `ro-2-onthul.jpg` bij de onthulling |
 | `youtube` | In plaats van `media`: een link met tijdstip (`"https://youtu.be/abc123?t=65"`) of `{ "link": "...", "start": "1:05", "duur": 25 }`. Zonder eind duurt een fragment 20 seconden. Bij muziek klinkt alleen het geluid; met `"beeld": true` is de clip ook te zien |
 | `youtubeNa` | YouTube-fragment bij de onthulling, bijvoorbeeld het origineel na een instrumentale versie. Altijd met beeld |
 | `vraag`, `tekst` | Eigen vraag en tekst tijdens het raden. Bij een foto: zet in `tekst` een omschrijving zonder naam |
