@@ -109,7 +109,7 @@ function uitslag() {
     const r = u.teams[t.id], extra = [r.jaarGoed && 'exacte jaar: joker erbij', r.bonusGoed && 'bonusvraag', r.joker && (r.punten ? 'joker: dubbel' : 'joker verspeeld')].filter(Boolean);
     return `<div class="${r.goed ? 'raak' : ''}">${kerstman(t.id)}<span>${veilig(r.tekst)}${extra.length ? `<small>${extra.join(', ')}</small>` : ''}</span><span class="punt">${r.punten ? '+' + r.punten : '0'}</span></div>`;
   }).join('');
-  const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p><h1>${veilig(u.titel)}</h1>
+  const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p>${u.van ? `<p class="wie">Foto van ${veilig(u.van)}</p>` : ''}<h1>${veilig(u.titel)}</h1>
     ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.bonus ? `<p class="kader">Bonus: ${veilig(u.bonus)}</p>` : ''}
     ${u.start ? '<p class="kader">Startkaart: deze ligt nu bij alle teams op de tijdlijn.</p>' : ''}<div class="scores">${rijen}</div></div>`;
   if (houBeeld) { // het fragment speelt gewoon door

@@ -84,9 +84,9 @@ die het antwoord verklappen.
 | `mediaNa` | Extra foto of fragment bij de onthulling |
 | `youtube` | In plaats van `media`: een link met tijdstip (`"https://youtu.be/abc123?t=65"`) of `{ "link": "...", "start": "1:05", "duur": 25 }`. Zonder eind duurt een fragment 20 seconden. Bij muziek klinkt alleen het geluid; met `"beeld": true` is de clip ook te zien |
 | `youtubeNa` | YouTube-fragment bij de onthulling, bijvoorbeeld het origineel na een instrumentale versie. Altijd met beeld |
-| `vraag`, `tekst` | Eigen vraag en tekst tijdens het raden |
+| `vraag`, `tekst` | Eigen vraag en tekst tijdens het raden. Bij een foto: zet in `tekst` een omschrijving zonder naam |
 | `uitleg` | Verhaal bij de onthulling |
-| `van` | Van wie de foto is. Alleen jij ziet dit; de volgorde houdt er rekening mee |
+| `van` | Van wie de foto is. Komt pas bij de onthulling op de tv ("Foto van …"); de volgorde houdt er rekening mee |
 | `bonus` | Meerkeuzevraag voor 1 punt. `goed` is het nummer van het juiste antwoord, tellend vanaf 0 |
 | `tijd` | Andere bedenktijd in seconden voor dit item |
 | `reserve` | `true`: het item doet niet mee |

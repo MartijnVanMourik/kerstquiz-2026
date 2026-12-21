@@ -48,6 +48,7 @@ html, body { height: 100%; overflow: hidden; background: var(--nacht); }
 .jaar { font: 400 132px/.95 var(--kop); color: var(--lamp); }
 .jaar.lang { font-size: 84px; }
 .zij.uitslag h1 { font-size: 48px; margin-top: 10px; }
+.zij.uitslag .wie { font-size: 40px; font-weight: 700; color: #ffd76a; margin-top: 6px; }
 .zij.uitslag .kader { font-size: 27px; margin-top: 10px; }
 .scores { margin-top: 24px; display: grid; gap: 9px; }
 .scores div { display: grid; grid-template-columns: 62px 1fr auto; gap: 16px; align-items: center; font-size: 26px; background: var(--avond); border-radius: 12px; padding: 4px 20px 4px 10px; min-height: 60px; line-height: 1.15; }

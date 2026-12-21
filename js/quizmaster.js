@@ -190,7 +190,7 @@ async function onthul() {
       kaarten: r.goed || start ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
   });
   state.teams = nieuw;
-  state.uitslag = { start, datum: it.datum, titel: it.titel, uitleg: it.uitleg || '', mediaNa, teams, bonus: it.bonus ? it.bonus.opties[it.bonus.goed] : '' };
+  state.uitslag = { start, datum: it.datum, titel: it.titel, van: it.van || '', uitleg: it.uitleg || '', mediaNa, teams, bonus: it.bonus ? it.bonus.opties[it.bonus.goed] : '' };
   state.hoofd = [...state.hoofd, { id: it.id, soort: it.soort, datum: it.datum, titel: it.titel }];
   state.fase = 'uitslag';
   await bewaar();
