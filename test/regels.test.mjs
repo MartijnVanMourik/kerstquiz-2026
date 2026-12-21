@@ -110,3 +110,17 @@ test('een item met "laatste" komt altijd achteraan', () => {
   }
   assert.equal(R.maakVolgorde(items, false).at(-1), 'slot');
 });
+
+test('eerste item vooraan, daarna extra items en dan om en om', () => {
+  const items = [
+    { id: 'start', soort: 'film', datum: '1989', eerste: true },
+    { id: 'slot', soort: 'film', datum: '2003', laatste: true },
+    ...Array.from({ length: 4 }, (_, i) => ({ id: 'f' + i, soort: 'foto', datum: `${1960 + i * 15}`, van: 'p' + i })),
+    ...Array.from({ length: 5 }, (_, i) => ({ id: 'm' + i, soort: i % 2 ? 'muziek' : 'film', datum: `${1955 + i * 14}` })),
+  ];
+  for (let k = 0; k < 10; k++) {
+    const v = R.maakVolgorde(items), soort = id => items.find(i => i.id === id).soort === 'foto' ? 'f' : 'i';
+    assert.equal(v[0], 'start'); assert.equal(v.at(-1), 'slot');
+    assert.equal(v.slice(1, -1).map(soort).join(''), 'ififififi');
+  }
+});

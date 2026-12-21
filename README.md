@@ -90,11 +90,12 @@ die het antwoord verklappen.
 | `bonus` | Meerkeuzevraag voor 1 punt. `goed` is het nummer van het juiste antwoord, tellend vanaf 0 |
 | `tijd` | Andere bedenktijd in seconden voor dit item |
 | `reserve` | `true`: het item doet niet mee |
+| `eerste` | `true`: het item opent de quiz en is dus de startkaart |
 | `laatste` | `true`: het item komt altijd als laatste vraag |
 
 De bedenktijd (`tijd`, standaard 35 seconden) begint bij een lang fragment pas te lopen als het fragment nog `klokVoorEinde` seconden duurt (standaard 30). Teams kunnen altijd al eerder antwoorden. Bij een fragment van 42 seconden begint de klok dus na 12 seconden.
 
-Met `"volgorde": "afwisselen"` wisselen foto's en andere items elkaar af in een gehusselde volgorde.
+Met `"volgorde": "afwisselen"` wisselen foto's en andere items elkaar af in een gehusselde volgorde: zijn er meer andere items dan foto's, dan komen die extra items vooraan, daarna om en om.
 Met `"vast"` houdt de quiz de volgorde van het bestand aan.
 
 Een fragment testen kan op de quizmasterpagina onder **Fragmenten testen**. Een eigen fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:

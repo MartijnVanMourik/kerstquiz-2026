@@ -153,23 +153,28 @@ function husselen(rij) {
   return r;
 }
 
-// Zet foto's en andere items om en om. Uit veel willekeurige volgordes kiest hij
+// Volgorde van de quiz. Items met "eerste": true openen de quiz (het eerste is de startkaart),
+// items met "laatste": true sluiten hem af, allebei in de volgorde van items.json.
+// Daartussen wisselen foto's en andere items elkaar af: zijn er meer andere items, dan komen
+// die extra items vooraan, daarna om en om een foto en een item. Uit 400 husselingen wint
 // de beste: niet twee keer vlak na elkaar dezelfde persoon, soort of decennium.
-// Items met "laatste": true komen altijd achteraan, in de volgorde van items.json.
 export function maakVolgorde(items, afwisselen = true) {
   const alle = items.filter(i => !i.reserve);
+  const kop = alle.filter(i => i.eerste && !i.laatste).map(i => i.id);
   const slot = alle.filter(i => i.laatste).map(i => i.id);
-  const mee = alle.filter(i => !i.laatste);
-  if (!mee.length) return slot;
-  if (!afwisselen) return [...mee.map(i => i.id), ...slot];
+  const mee = alle.filter(i => !i.laatste && !i.eerste);
+  if (!mee.length) return [...kop, ...slot];
+  if (!afwisselen) return [...kop, ...mee.map(i => i.id), ...slot];
   const fotos = mee.filter(i => i.soort === 'foto'), rest = mee.filter(i => i.soort !== 'foto');
+  const paren = Math.min(fotos.length, rest.length);
+  const patroon = [...Array(Math.max(0, rest.length - fotos.length)).fill('i'),
+    ...Array.from({ length: paren }, () => ['f', 'i']).flat(),
+    ...Array(Math.max(0, fotos.length - rest.length)).fill('f')];
+  const begin = alle.filter(i => i.eerste && !i.laatste);
   let beste = null, laagste = Infinity;
   for (let p = 0; p < 400 && laagste > 0; p++) {
-    const a = husselen(fotos), b = husselen(rest), uit = [];
-    for (let i = 0; i < mee.length; i++) {
-      const fotoAchter = a.length * rest.length >= b.length * fotos.length;
-      uit.push(a.length && (fotoAchter || !b.length) ? a.shift() : b.shift());
-    }
+    const a = husselen(fotos), b = husselen(rest);
+    const uit = [...begin, ...patroon.map(t => (t === 'f' ? a : b).shift())];
     let straf = 0;
     uit.forEach((x, i) => {
       const vorige = uit[i - 1], eerder = uit[i - 2];
