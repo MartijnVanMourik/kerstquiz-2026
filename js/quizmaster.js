@@ -84,6 +84,7 @@ async function uploaden(bestanden) {
     $('#voortgang').textContent = `${n + 1} van ${bestanden.length}: ${b.name}`;
     try {
       if (!/^[\w .()-]+$/.test(b.name)) throw new Error(`${b.name}: gebruik alleen gewone letters, cijfers, spaties, punten en streepjes in de bestandsnaam`);
+      if (/\.hei[cf]$/i.test(b.name)) throw new Error(`${b.name}: HEIC kan de tv niet tonen. Zet de foto eerst om naar JPG (op de iPhone: Instellingen > Camera > Formaten > Meest compatibel, of exporteer als JPG)`);
       await backend.upload(await verklein(b), b.name);
     } catch (e) { mis.push(e.message); }
   }
@@ -91,7 +92,7 @@ async function uploaden(bestanden) {
 }
 async function verklein(b) {
   if (!/\.(jpe?g|png|webp)$/i.test(b.name)) return b;
-  const beeld = await createImageBitmap(b).catch(() => { throw new Error(`${b.name}: deze foto is niet te lezen`); });
+  const beeld = await createImageBitmap(b, { imageOrientation: 'from-image' }).catch(() => { throw new Error(`${b.name}: deze foto is niet te lezen`); });
   const f = Math.min(1, 1600 / Math.max(beeld.width, beeld.height)), c = document.createElement('canvas');
   c.width = Math.round(beeld.width * f); c.height = Math.round(beeld.height * f);
   c.getContext('2d').drawImage(beeld, 0, 0, c.width, c.height);
