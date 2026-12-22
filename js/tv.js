@@ -1,5 +1,5 @@
 import { backend, volg, veilig, $, $$ } from './backend.js';
-import { leesbaar, jaarVan, decenniumVan, sorteer, jokersVan, youtubeAdres } from './regels.js';
+import { leesbaar, jaarVan, decenniumVan, sorteer, jokersVan, youtubeAdres, youtubeDomein } from './regels.js';
 import { kerstman, landschap, lichtsnoer, TEAMSTIJL, kerstboom, rendierSlee, kerstdorp } from './plaatjes.js';
 import qrcode from '../vendor/qrcode.mjs';
 
@@ -57,7 +57,7 @@ function sfeer() {
     const q = new URLSearchParams({ autoplay: 1, controls: 0, loop: 1, playlist: m.id, start: m.start || 0, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1 });
     const f = document.createElement('iframe');
     f.id = 'sfeermuziek'; f.allow = 'autoplay; encrypted-media'; f.title = 'Kerstmuziek'; f.tabIndex = -1;
-    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.id)}?${q}`;
+    f.src = `https://${youtubeDomein(state.youtubeInloggen)}/embed/${encodeURIComponent(m.id)}?${q}`;
     $('#doek').append(f);
   } else if (nu) nu.remove();
 }
@@ -77,7 +77,7 @@ function mediaHtml(m, item) {
     // De speler is hoger dan zijn kader, zodat de titelbalk en het logo buiten beeld vallen.
     // Bij muziek is alleen het geluid te horen: de clip zou de artiest verraden.
     const verborgen = item.soort === 'muziek' && m.beeld !== true;
-    const speler = `<div class="yt${verborgen ? ' verborgen' : ''}"><iframe src="${veilig(youtubeAdres(m))}" data-start="${m.start || 0}" allow="autoplay; encrypted-media" title="Fragment" tabindex="-1"></iframe></div>`;
+    const speler = `<div class="yt${verborgen ? ' verborgen' : ''}"><iframe src="${veilig(youtubeAdres(m, { inloggen: state && state.youtubeInloggen }))}" data-start="${m.start || 0}" allow="autoplay; encrypted-media" title="Fragment" tabindex="-1"></iframe></div>`;
     return verborgen ? `<div class="plaatvak">${PLAAT}${speler}</div>` : speler;
   }
   if (m.type === 'geluid') return `${PLAAT}<audio src="${veilig(m.url)}"></audio>`;

@@ -101,6 +101,8 @@ Met `"vast"` houdt de quiz de volgorde van het bestand aan.
 
 `sfeermuziek` is een YouTube-link (met tijdstip) die eindeloos herhaald klinkt in de lobby en tijdens de pauze. In de lobby en de pauze staat er een kerstdorp op de tv en vliegt de arrenslee voorbij. De pauze zet je aan met **Pauze met kerstscherm** in het quizmasterscherm.
 
+**Reclame bij YouTube.** Video's waar de maker geld mee verdient, kunnen ook ingesloten reclame tonen, en die gaat van de bedenktijd af. Twee oplossingen voor de laptop aan de tv: (1) Firefox met de gratis adblocker uBlock Origin, of (2) YouTube Premium in Chrome, ingelogd, met `"youtubeInloggen": true` bij de instellingen. Dan laadt de app de filmpjes via youtube.com in plaats van youtube-nocookie.com, zodat Premium meetelt.
+
 Na het laatste item start **Toon de winnaar** de finale: de sneeuwstorm trekt op, de sleeën rijden van de laatste naar de eerste plek binnen (met tromgeroffel), en de winnaar krijgt confetti. Met **Finale opnieuw afspelen** zie je hem nog een keer.
 
 Een fragment testen kan op de quizmasterpagina onder **Fragmenten testen**. Een eigen fragment van 20 seconden knippen met ffmpeg, vanaf 1 minuut 5:

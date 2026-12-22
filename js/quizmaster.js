@@ -67,7 +67,7 @@ async function voorbereiden(bron = isDemo ? 'demo' : 'mijn') {
     speler.hidden = false;
     try {
       const y = leesYoutube(it[b.dataset.y]), naam = it[b.dataset.m];
-      if (y) speler.innerHTML = `<div class="yt"><iframe src="${veilig(youtubeAdres(y))}" allow="autoplay; encrypted-media" title="Testfragment"></iframe></div><p class="stil">Van ${y.start} tot ${y.eind} seconden</p>`;
+      if (y) speler.innerHTML = `<div class="yt"><iframe src="${veilig(youtubeAdres(y, { inloggen: !!(data && data.instellingen && data.instellingen.youtubeInloggen) }))}" allow="autoplay; encrypted-media" title="Testfragment"></iframe></div><p class="stil">Van ${y.start} tot ${y.eind} seconden</p>`;
       else if (naam) {
         const url = veilig(await backend.mediaUrl(bron, naam)), soort = soortBestand(naam);
         speler.innerHTML = soort === 'geluid' ? `<audio src="${url}" controls autoplay></audio>` : soort === 'video' ? `<video src="${url}" controls autoplay></video>` : `<img src="${url}" alt="">`;
@@ -109,7 +109,7 @@ async function klaarzetten(data, bron) {
   const volgorde = maakVolgorde(data.items, s.volgorde === 'afwisselen');
   code = nieuweCode();
   state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false, jokerVanaf: s.jokerVanaf,
-    sfeer: s.sfeermuziek ? leesYoutube(s.sfeermuziek) : null, kerstpauze: false };
+    sfeer: s.sfeermuziek ? leesYoutube(s.sfeermuziek) : null, kerstpauze: false, youtubeInloggen: !!s.youtubeInloggen };
   prive = { bron, volgorde, index: -1, begin: null, instellingen: s };
   await bewaar(); bewaard.zet('code', code); begin();
 }

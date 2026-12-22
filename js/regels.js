@@ -76,11 +76,14 @@ export function leesYoutube(v) {
   return { type: 'youtube', id, start: Math.floor(s), eind: Math.ceil(eind !== undefined ? eind : s + (duur || STANDAARD_DUUR)), beeld: o.beeld };
 }
 
-export function youtubeAdres(m, { autoplay = true } = {}) {
+// Standaard via youtube-nocookie.com (geen cookies). Met inloggen: true via youtube.com, zodat
+// een ingelogde YouTube Premium-gebruiker geen reclame krijgt (werkt in Chrome).
+export const youtubeDomein = inloggen => (inloggen ? 'www.youtube.com' : 'www.youtube-nocookie.com');
+export function youtubeAdres(m, { autoplay = true, inloggen = false } = {}) {
   const q = new URLSearchParams({ autoplay: autoplay ? 1 : 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3,
     disablekb: 1, fs: 0, modestbranding: 1, enablejsapi: 1, start: m.start || 0 });
   if (m.eind) q.set('end', m.eind);
-  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.id)}?${q}`;
+  return `https://${youtubeDomein(inloggen)}/embed/${encodeURIComponent(m.id)}?${q}`;
 }
 
 // Een plek is { decennium, plek }: het decennium is alleen een hulpmiddel om op de
