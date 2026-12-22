@@ -28,6 +28,7 @@ ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 3px 0; overflow-wrap: a
 .testlijst li { display: flex; gap: 12px; align-items: center; }
 .testlijst .klein { border: 0; background: var(--ijs); border-radius: 9px; height: 38px; padding: 0 12px; font-weight: 800; flex: none; }
 .testspeler { margin-top: 12px; position: sticky; top: 8px; z-index: 2; background: #fff; }
-.testspeler audio, .testspeler video, .testspeler img { width: 100%; max-height: 360px; }
+.testspeler audio { width: 100%; }
+.testspeler video, .testspeler img { display: block; width: auto; height: auto; max-width: 100%; max-height: 360px; margin: 0 auto; object-fit: contain; }
 .yt { position: relative; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 8px; background: #000; }
 .yt iframe { position: absolute; left: 0; top: -70px; width: 100%; height: calc(100% + 140px); border: 0; }
