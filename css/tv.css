@@ -103,8 +103,8 @@ html, body { height: 100%; overflow: hidden; background: var(--nacht); }
 .rendierslee .poot { transform-box: fill-box; transform-origin: 50% 0; animation: galop .45s ease-in-out infinite alternate; }
 .rendierslee .poot.b { animation-direction: alternate-reverse; }
 .rendierslee .neus { animation: twinkel .8s ease-in-out infinite alternate; }
-@keyframes galop { from { transform: rotate(30deg); } to { transform: rotate(-30deg); } }
-@keyframes wip { to { transform: translateY(-5px); } }
+@keyframes galop { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+@keyframes wip { from { transform: translateY(3px); } to { transform: translateY(-4px); } }
 .lichtje { animation: twinkel 1.6s ease-in-out infinite alternate; }
 .gloed, .vuurgloed, .neusgloed { opacity: .25; animation: gloei 1.4s ease-in-out infinite alternate; }
 .gloed { animation-duration: 2.4s; }

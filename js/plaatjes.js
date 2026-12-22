@@ -134,7 +134,7 @@ export function kerstboom(klasse = 'kerstboom') {
 
 // De slee van de kerstman met twee rendieren; het voorste heeft een rode neus.
 export function rendierSlee() {
-  const hert = (x, neus) => `<g class="hert" transform="translate(${x} 0)">
+  const hert = (x, neus) => `<g transform="translate(${x} 0)"><g class="hert" style="animation-delay:${x === 200 ? 0 : -0.22}s">
     <g class="poot a" stroke="#6e4630" stroke-width="7" stroke-linecap="round"><path d="M18 78v34"/><path d="M78 78v34"/></g>
     <g class="poot b" stroke="#5c3a27" stroke-width="7" stroke-linecap="round"><path d="M30 78v34"/><path d="M90 78v34"/></g>
     <ellipse cx="54" cy="70" rx="48" ry="20" fill="#8a5a3c"/><path d="M8 66q-12-4-14 6" stroke="#8a5a3c" stroke-width="7" fill="none" stroke-linecap="round"/>
@@ -142,7 +142,7 @@ export function rendierSlee() {
     <path d="M110 24l-6-18M106 14l-10-4M116 22l4-20M118 10l10-6" stroke="#d9b98c" stroke-width="4" fill="none" stroke-linecap="round"/>
     <circle cx="124" cy="30" r="2.6" fill="#16264a"/>
     ${neus ? '<circle class="neus" cx="139" cy="37" r="7" fill="#ff3b3b"/><circle cx="139" cy="37" r="13" fill="#ff3b3b" class="neusgloed"/>' : '<circle cx="138" cy="37" r="5" fill="#3a2418"/>'}
-    <path d="M96 66q8 6 18 2" stroke="#d8323c" stroke-width="5" fill="none"/><circle cx="104" cy="70" r="4" fill="#ffd76a"/></g>`;
+    <path d="M96 66q8 6 18 2" stroke="#d8323c" stroke-width="5" fill="none"/><circle cx="104" cy="70" r="4" fill="#ffd76a"/></g></g>`;
   return `<svg class="rendierslee" viewBox="0 0 560 140" aria-hidden="true">
     <path d="M150 62L262 70M150 62L402 70" stroke="#e9d3a5" stroke-width="2.5" fill="none"/>
     <g class="slee">
