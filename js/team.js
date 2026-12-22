@@ -83,7 +83,7 @@ function antwoordForm() {
   }
   const j = jokersVan(t);
   const vanaf = state.jokerVanaf ?? 1;
-  if (j && state.nummer < vanaf) html += `<p class="hint">Jokers mogen vanaf item ${vanaf} worden ingezet. Nu nog item ${state.nummer}.</p>`;
+  if (j && state.nummer < vanaf) html += `<p class="hint jokerhint">Jokers mogen vanaf item ${vanaf} worden ingezet. Nu nog item ${state.nummer}.</p>`;
   else if (j) html += `<label class="joker"><input type="checkbox" ${k.joker ? 'checked' : ''}><span><b>Joker inzetten</b><br>2 punten in plaats van 1 voor de goede plek. Jullie hebben er nog ${j}. Is de plek fout, dan ben je hem kwijt.</span></label>`;
   main.innerHTML = html;
   const gelijk = verstuurd && JSON.stringify(verstuurd) === JSON.stringify(k);
