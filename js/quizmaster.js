@@ -109,7 +109,7 @@ async function klaarzetten(data, bron) {
   const volgorde = maakVolgorde(data.items, s.volgorde === 'afwisselen');
   code = nieuweCode();
   state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false, jokerVanaf: s.jokerVanaf,
-    sfeer: s.sfeermuziek ? leesYoutube(s.sfeermuziek) : null, kerstpauze: false, youtubeInloggen: !!s.youtubeInloggen };
+    sfeer: s.sfeermuziek ? leesYoutube(s.sfeermuziek) : null, kerstpauze: false, youtubeInloggen: !!s.youtubeInloggen, fotomuziek: s.fotomuziek !== false };
   prive = { bron, volgorde, index: -1, begin: null, instellingen: s };
   await bewaar(); bewaard.zet('code', code); begin();
 }
@@ -255,6 +255,7 @@ function tekenSpel() {
       <span class="regel"><button class="klein" data-min="${t.id}" aria-label="Punt eraf">−</button><button class="klein" data-plus="${t.id}" aria-label="Punt erbij">+</button><button class="klein" data-vrij="${t.id}" ${bezet.includes(t.id) ? '' : 'hidden'}>Andere telefoon</button></span></div>`).join('')}</div></section>
     <section><h2>Op de tv</h2><div class="regel">
       ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="stand">Tussenstand</button><button class="knop licht" id="tijdlijn">Hele tijdlijn</button>` : ''}
+      ${f !== 'einde' ? `<button class="knop licht" id="fotomuziek">Muziek bij foto's: ${state.fotomuziek === false ? 'uit' : 'aan'}</button>` : ''}
       ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="kerstpauze">${state.kerstpauze ? 'Pauze voorbij' : 'Pauze met kerstscherm'}</button>` : ''}
       ${!/lobby|einde/.test(f) && straks ? '<button class="knop licht" id="kort">Quiz inkorten</button>' : ''}
       ${f === 'einde' ? '<button class="knop licht" id="finale">Finale opnieuw afspelen</button>' : ''}
@@ -270,6 +271,7 @@ function tekenSpel() {
     await bewaar();
   });
   knop('#over', overslaan); knop('#kort', inkorten);
+  knop('#fotomuziek', async () => { state.fotomuziek = state.fotomuziek === false; await bewaar(); });
   knop('#kerstpauze', async () => {
     state.kerstpauze = !state.kerstpauze;
     if (state.kerstpauze && state.fase === 'uitslag') state.fase = 'stand'; // na de pauze niet opnieuw het fragment

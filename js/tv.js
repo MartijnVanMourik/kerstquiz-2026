@@ -2,6 +2,7 @@ import { backend, volg, veilig, $, $$ } from './backend.js';
 import { leesbaar, jaarVan, decenniumVan, sorteer, jokersVan, youtubeAdres, youtubeDomein } from './regels.js';
 import { kerstman, landschap, lichtsnoer, TEAMSTIJL, kerstboom, rendierSlee, kerstdorp } from './plaatjes.js';
 import qrcode from '../vendor/qrcode.mjs';
+import { speelLiedje, AANTAL_LIEDJES } from './muziek.js';
 
 const code = (new URLSearchParams(location.search).get('spel') || '').toUpperCase();
 const podium = $('#podium');
@@ -306,7 +307,24 @@ function teken() {
   tekenRace();
   if (state.vooruit) { const p = new Image(); p.src = state.vooruit; }
 }
+// ---------- zachte speeldoosmuziek bij de foto's ----------
+// Eén liedje per foto, op volgorde rond (geen herhaling achter elkaar). Stopt met uitfaden
+// als de tijd bijna om is, bij pauze, bij de onthulling of als de quizmaster hem uitzet.
+// Per foto speelt het liedje één keer: na heropenen of pauze begint het niet opnieuw.
+let liedje = null, liedjeVoor = '';
+function fotoMuziek() {
+  const it = state && state.item;
+  const over = it ? (it.deadline - Date.now()) / 1000 : 0;
+  const wil = gestart && it && it.soort === 'foto' && state.fase === 'open' && !state.kerstpauze && !state.pauze && state.fotomuziek !== false && over > 1.5;
+  if (!wil) { if (liedje) { liedje.stop(1.5); liedje = null; } return; }
+  if (liedjeVoor === it.id) return;
+  liedjeVoor = it.id;
+  const nr = state.hoofd.filter(h => h.soort === 'foto').length % AANTAL_LIEDJES;
+  try { liedje = speelLiedje(audio(), nr, { maxDuur: over - 2 }); } catch { liedje = null; }
+}
+
 function tik() {
+  fotoMuziek();
   if (!state || !/open|dicht/.test(state.fase)) return;
   const over = state.fase === 'dicht' ? 0 : Math.max(0, Math.min(state.item.tijd, (state.item.deadline - Date.now()) / 1000));
   const k = $('.klok', podium);
@@ -320,6 +338,7 @@ setInterval(tik, 200);
 $('#start .knop').onclick = () => {
   gestart = true; $('#start').hidden = true;
   try { audio().resume(); } catch { /* geen geluid */ }
+  liedjeVoor = ''; // een foto die al open staat krijgt alsnog zijn muziekje
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   if (state && /open|dicht|uitslag/.test(state.fase) && !state.kerstpauze) speel(false);
   sfeer();
