@@ -217,7 +217,9 @@ async function inkorten() {
   if (!Number.isInteger(n) || n < 0 || n >= rest.length) return;
   let weg = rest.length - n;
   const over = new Set(rest);
-  for (const groep of [rest.filter(i => items[i].soort !== 'foto'), rest.filter(i => items[i].soort === 'foto')]) {
+  // Het slotitem (laatste: true) blijft staan; dat gaat er pas uit als er verder niets meer over is.
+  const blijf = i => items[i].laatste;
+  for (const groep of [rest.filter(i => !blijf(i) && items[i].soort !== 'foto'), rest.filter(i => !blijf(i) && items[i].soort === 'foto'), rest.filter(blijf)]) {
     const k = Math.min(weg, groep.length);
     for (let i = 0; i < k; i++) over.delete(groep[Math.floor((i + .5) * groep.length / k)]);
     weg -= k;
