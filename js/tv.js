@@ -236,7 +236,7 @@ function teken() {
   const vraagAlGetoond = getoond.endsWith('|' + (state.item && state.item.id)) && /^(open|dicht)/.test(getoond);
   sfeer();
   if (state.kerstpauze) { if (getoond !== sleutel) pauze(); }
-  else if (state.fase === 'dicht' ? !vraagAlGetoond : getoond !== sleutel || state.fase === 'lobby') {
+  else if (/^(open|dicht)$/.test(state.fase) ? !vraagAlGetoond : getoond !== sleutel || state.fase === 'lobby') {
     ({ lobby, open: vraag, dicht: vraag, uitslag, stand, tijdlijn, einde })[state.fase]();
     if (state.fase === 'open') { speelTeller = state.speel; speel(true); }
   }

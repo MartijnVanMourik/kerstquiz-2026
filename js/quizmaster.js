@@ -101,7 +101,7 @@ async function verklein(b) {
 }
 
 async function klaarzetten(data, bron) {
-  const s = { tijd: 35, klokVoorEinde: 30, laadtijd: 3, verbergStandLaatste: 5, jokerVanaf: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
+  const s = { tijd: 35, klokVoorEinde: 30, laadtijd: 5, verbergStandLaatste: 5, jokerVanaf: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
   const teams = Object.keys(TEAMSTIJL).map(id => ({ id, naam: $(`[data-naam=${id}]`).value.trim(), leden: $(`[data-leden=${id}]`).value.trim(), punten: 0, kaarten: [], jokers: 1 })).filter(t => t.naam);
   if (!teams.length) throw new Error('Vul minstens één teamnaam in.');
   bewaard.zet('teams', JSON.stringify(Object.fromEntries(teams.map(t => [t.id, t]))));
@@ -170,7 +170,7 @@ async function volgende() {
   const wacht = Math.max(0, (await duurVan(media)) - voorEinde);
   // Een YouTube-filmpje heeft even nodig om te laden (zeker met een adblocker): die seconden
   // gaan niet van de bedenktijd af.
-  const laad = media && media.type === 'youtube' ? (prive.instellingen.laadtijd ?? 3) : 0;
+  const laad = media && media.type === 'youtube' ? (prive.instellingen.laadtijd ?? 5) : 0;
   prive.index++; prive.begin = prive.begin || Date.now();
   Object.assign(state, {
     fase: 'open', nummer: prive.index + 1, totaal: prive.volgorde.length, uitslag: null, pauze: false, kerstpauze: false, speel: state.speel + 1, vooruit,
@@ -245,7 +245,7 @@ function tekenSpel() {
     ${it && f !== 'einde' ? `<section class="nu">${f === 'open' ? '<span class="teller"></span>' : ''}<p class="jaar">${leesbaar(it.datum)}</p><p class="titel">${veilig(it.titel)}</p>
       ${it.van ? `<p>Foto van ${veilig(it.van)}</p>` : ''}${it.uitleg ? `<p>${veilig(it.uitleg)}</p>` : ''}${it.bonus ? `<p>Bonus: ${veilig(it.bonus.opties[it.bonus.goed])}</p>` : ''}
       ${spelend || f === 'uitslag' ? `<div class="regel" style="margin-top:12px"><button class="knop licht" id="opnieuw">Fragment opnieuw</button><button class="knop licht" id="pauze">${state.pauze ? 'Fragment verder' : 'Fragment pauzeren'}</button>
-      ${f === 'open' ? '<button class="knop licht" id="extra">15 seconden erbij</button>' : ''}${spelend ? '<button class="knop licht" id="over">Overslaan</button>' : ''}</div>` : ''}</section>` : ''}
+      ${f === 'open' ? '<button class="knop licht" id="extra">15 seconden erbij</button>' : f === 'dicht' ? '<button class="knop licht" id="extra">Heropenen: 15 seconden erbij</button>' : ''}${spelend ? '<button class="knop licht" id="over">Overslaan</button>' : ''}</div>` : ''}</section>` : ''}
     <section><h2>Teams</h2><div class="stand">${state.teams.map(t => `<div>${kerstman(t.id)}<span><b>${veilig(t.naam)}</b><small>${
       !bezet.includes(t.id) ? 'nog geen telefoon' : spelend ? (binnen.includes(t.id) ? 'antwoord binnen' : 'denkt na') : `${t.kaarten.length} op de tijdlijn, ${jokersVan(t)} ${jokersVan(t) === 1 ? 'joker' : 'jokers'}`}</small></span><b class="p">${t.punten}</b>
       <span class="regel"><button class="klein" data-min="${t.id}" aria-label="Punt eraf">−</button><button class="klein" data-plus="${t.id}" aria-label="Punt erbij">+</button><button class="klein" data-vrij="${t.id}" ${bezet.includes(t.id) ? '' : 'hidden'}>Andere telefoon</button></span></div>`).join('')}</div></section>
@@ -259,7 +259,12 @@ function tekenSpel() {
   if (actie) knop('#hoofd', actie[1]);
   knop('#opnieuw', async () => { state.speel++; state.pauze = false; await bewaar(); });
   knop('#pauze', async () => { state.pauze = !state.pauze; await bewaar(); });
-  knop('#extra', async () => { state.item.deadline = Math.max(state.item.deadline, Date.now()) + 15000; state.item.tijd += 15; await bewaar(); });
+  knop('#extra', async () => {
+    if (state.fase === 'dicht') { // klok was al om: de vraag gaat weer open, nog 15 seconden
+      state.fase = 'open'; state.item.deadline = Date.now() + 15000; state.item.tijd = Math.max(state.item.tijd, 15);
+    } else { state.item.deadline = Math.max(state.item.deadline, Date.now()) + 15000; state.item.tijd += 15; }
+    await bewaar();
+  });
   knop('#over', overslaan); knop('#kort', inkorten);
   knop('#kerstpauze', async () => {
     state.kerstpauze = !state.kerstpauze;
