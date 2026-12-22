@@ -1,5 +1,5 @@
 import { backend, isDemo, nieuweCode, volg, veilig, $, $$ } from './backend.js';
-import { beoordeel, jokersVan, MAX_JOKERS, leesYoutube, youtubeAdres, controleer, leesbaar, maakDecennia, maakVolgorde, sorteer } from './regels.js';
+import { beoordeel, bonusVolgorde, jokersVan, MAX_JOKERS, leesYoutube, youtubeAdres, controleer, leesbaar, maakDecennia, maakVolgorde, sorteer } from './regels.js';
 import { kerstman, TEAMSTIJL } from './plaatjes.js';
 
 const main = $('main');
@@ -174,7 +174,7 @@ async function volgende() {
     standVerborgen: prive.volgorde.length - prive.index <= prive.instellingen.verbergStandLaatste,
     // Datum, titel en uitleg gaan pas bij de onthulling mee.
     item: { id, soort: it.soort, vraag: it.vraag || '', tekst: it.tekst || '', media, tijd, deadline: Date.now() + (wacht + tijd) * 1000,
-      bonus: it.bonus ? { vraag: it.bonus.vraag, opties: it.bonus.opties } : null },
+      bonus: it.bonus ? { vraag: it.bonus.vraag, opties: bonusVolgorde(it.bonus.opties.length, code + it.id).map(n => it.bonus.opties[n]) } : null },
   });
   await bewaar();
 }
@@ -188,7 +188,9 @@ async function onthul() {
     const a = antwoorden[t.id];
     const j = jokersVan(t);
     const mag = prive.index + 1 >= (state.jokerVanaf ?? 1); // jokers pas vanaf een bepaald item
-    const r = teams[t.id] = beoordeel(t.kaarten, it, a && { ...a, joker: !!a.joker && j > 0 && mag });
+    // De telefoon kreeg de opties gehusseld: zoek op waar het goede antwoord daar stond.
+    const getoond = it.bonus ? { ...it, bonus: { ...it.bonus, goed: bonusVolgorde(it.bonus.opties.length, code + it.id).indexOf(it.bonus.goed) } } : it;
+    const r = teams[t.id] = beoordeel(t.kaarten, getoond, a && { ...a, joker: !!a.joker && j > 0 && mag });
     return { ...t, punten: t.punten + r.punten, jokers: Math.min(MAX_JOKERS, j - (r.joker ? 1 : 0) + (r.jaarGoed ? 1 : 0)),
       kaarten: r.goed || start ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
   });

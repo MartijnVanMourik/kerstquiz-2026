@@ -141,6 +141,21 @@ export function beoordeel(kaarten, item, antwoord) {
 
 export const MAX_JOKERS = 3;
 
+// De opties van een bonusvraag in een vaste, maar gehusselde volgorde: dezelfde zaad
+// (spelcode + item) geeft altijd dezelfde volgorde, ook na herladen. bonusVolgorde(4, 'X')
+// geeft bijvoorbeeld [2, 0, 3, 1]: eerst optie 2 uit items.json, dan optie 0, enzovoort.
+export function bonusVolgorde(aantal, zaad) {
+  let h = 2166136261;
+  for (const c of String(zaad)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const r = [...Array(aantal).keys()];
+  for (let i = aantal - 1; i > 0; i--) {
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+    const j = h % (i + 1);
+    [r[i], r[j]] = [r[j], r[i]];
+  }
+  return r;
+}
+
 // Oude spellen bewaarden "joker: true"; nieuwe tellen jokers.
 export const jokersVan = t => (Number.isInteger(t.jokers) ? t.jokers : t.joker ? 1 : 0);
 

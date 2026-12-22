@@ -124,3 +124,11 @@ test('eerste item vooraan, daarna extra items en dan om en om', () => {
     assert.equal(v.slice(1, -1).map(soort).join(''), 'ififififi');
   }
 });
+
+test('bonusopties worden gehusseld, vast per zaad', () => {
+  const a = R.bonusVolgorde(4, 'ABC123lady'), b = R.bonusVolgorde(4, 'ABC123lady');
+  assert.deepEqual(a, b); assert.deepEqual([...a].sort(), [0, 1, 2, 3]);
+  // over veel items staat het goede antwoord (0) niet steeds bovenaan
+  const plekken = new Set(Array.from({ length: 40 }, (_, i) => R.bonusVolgorde(4, 'X' + i).indexOf(0)));
+  assert.equal(plekken.size, 4);
+});

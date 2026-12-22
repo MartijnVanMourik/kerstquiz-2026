@@ -88,7 +88,7 @@ die het antwoord verklappen.
 | `vraag`, `tekst` | Eigen vraag en tekst tijdens het raden. Bij een foto: zet in `tekst` een omschrijving zonder naam |
 | `uitleg` | Verhaal bij de onthulling |
 | `van` | Van wie de foto is. Komt pas bij de onthulling op de tv ("Foto van …"); de volgorde houdt er rekening mee |
-| `bonus` | Meerkeuzevraag voor 1 punt. `goed` is het nummer van het juiste antwoord, tellend vanaf 0 |
+| `bonus` | Meerkeuzevraag voor 1 punt. `goed` is het nummer van het juiste antwoord, tellend vanaf 0. Op de telefoon staan de opties gehusseld |
 | `tijd` | Andere bedenktijd in seconden voor dit item |
 | `reserve` | `true`: het item doet niet mee |
 | `eerste` | `true`: het item opent de quiz en is dus de startkaart |
