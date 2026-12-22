@@ -101,7 +101,7 @@ async function verklein(b) {
 }
 
 async function klaarzetten(data, bron) {
-  const s = { tijd: 35, klokVoorEinde: 30, verbergStandLaatste: 5, jokerVanaf: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
+  const s = { tijd: 35, klokVoorEinde: 30, laadtijd: 3, verbergStandLaatste: 5, jokerVanaf: 5, volgorde: 'afwisselen', ...(data.instellingen || {}) };
   const teams = Object.keys(TEAMSTIJL).map(id => ({ id, naam: $(`[data-naam=${id}]`).value.trim(), leden: $(`[data-leden=${id}]`).value.trim(), punten: 0, kaarten: [], jokers: 1 })).filter(t => t.naam);
   if (!teams.length) throw new Error('Vul minstens één teamnaam in.');
   bewaard.zet('teams', JSON.stringify(Object.fromEntries(teams.map(t => [t.id, t]))));
@@ -168,12 +168,15 @@ async function volgende() {
   // 'klokVoorEinde' seconden duurt (standaard 30). Teams kunnen al eerder antwoorden.
   const voorEinde = prive.instellingen.klokVoorEinde ?? 30;
   const wacht = Math.max(0, (await duurVan(media)) - voorEinde);
+  // Een YouTube-filmpje heeft even nodig om te laden (zeker met een adblocker): die seconden
+  // gaan niet van de bedenktijd af.
+  const laad = media && media.type === 'youtube' ? (prive.instellingen.laadtijd ?? 3) : 0;
   prive.index++; prive.begin = prive.begin || Date.now();
   Object.assign(state, {
     fase: 'open', nummer: prive.index + 1, totaal: prive.volgorde.length, uitslag: null, pauze: false, kerstpauze: false, speel: state.speel + 1, vooruit,
     standVerborgen: prive.volgorde.length - prive.index <= prive.instellingen.verbergStandLaatste,
     // Datum, titel en uitleg gaan pas bij de onthulling mee.
-    item: { id, soort: it.soort, vraag: it.vraag || '', tekst: it.tekst || '', media, tijd, deadline: Date.now() + (wacht + tijd) * 1000,
+    item: { id, soort: it.soort, vraag: it.vraag || '', tekst: it.tekst || '', media, tijd, deadline: Date.now() + (wacht + tijd + laad) * 1000,
       bonus: it.bonus ? { vraag: it.bonus.vraag, opties: bonusVolgorde(it.bonus.opties.length, code + it.id).map(n => it.bonus.opties[n]) } : null },
   });
   await bewaar();
