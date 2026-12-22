@@ -4,6 +4,11 @@ import { kerstman, TEAMSTIJL } from './plaatjes.js';
 
 const q = new URLSearchParams(location.search), code = (q.get('spel') || '').toUpperCase();
 const main = $('main'), voet = $('#voet'), kop = $('#kop');
+// De balk onderaan staat vast over de inhoud heen: geef de inhoud onderaan precies zoveel
+// ruimte als die balk hoog is (plus wat lucht), zodat de laatste regel altijd leesbaar blijft.
+const ruimte = () => { const v = $('.vast', voet); main.style.paddingBottom = `${(v ? v.offsetHeight : 0) + 32}px`; };
+new MutationObserver(() => requestAnimationFrame(ruimte)).observe(voet, { childList: true, subtree: true, characterData: true });
+addEventListener('resize', ruimte);
 // In demomodus kun je vier teams in één browser openen met ?team=rood enzovoort.
 const bewaarplek = `kqteam:${code}${q.get('team') ? ':' + q.get('team') : ''}`;
 const opslag = {
