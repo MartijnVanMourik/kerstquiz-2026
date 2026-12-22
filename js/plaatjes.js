@@ -148,7 +148,7 @@ export function rendierSlee() {
     <g class="slee">
       <path d="M12 96q-14 0-10 14 4 10 20 10h128q14 0 22-12" fill="none" stroke="#e9b949" stroke-width="6" stroke-linecap="round"/>
       <path d="M20 40h104q30 0 34 30l-4 26H30q-14 0-16-14z" fill="#d8323c"/><path d="M20 40h104q30 0 34 30" fill="none" stroke="#ffd76a" stroke-width="5"/>
-      <path d="M46 10q-12 26 0 34h30q10-10 0-34z" fill="#c79a5d"/><rect x="82" y="18" width="24" height="24" rx="3" fill="#2a7d55"/><path d="M94 18v24M82 30h24" stroke="#ffd76a" stroke-width="3"/>
+      <path d="M42 44q-10-16 6-26h24q16 10 6 26z" fill="#c79a5d"/><path d="M52 18q-6-8 0-12q8 4 16 0q6 4 0 12z" fill="#c79a5d"/><path d="M50 18h20" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><rect x="82" y="18" width="24" height="24" rx="3" fill="#2a7d55"/><path d="M94 18v24M82 30h24" stroke="#ffd76a" stroke-width="3"/>
       <circle cx="132" cy="22" r="11" fill="#f3c9a6"/><path d="M121 20q11-24 26 0z" fill="#d8323c"/><circle cx="148" cy="12" r="5" fill="#fff"/>
       <path d="M122 26q10 16 21 0" fill="#fff"/><path d="M118 34h30v14h-30z" fill="#d8323c"/></g>
     ${hert(200, false)}${hert(380, true)}</svg>`;
