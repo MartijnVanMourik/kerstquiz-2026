@@ -68,6 +68,24 @@ const PLAAT = `<svg class="plaat" viewBox="0 0 200 200" aria-hidden="true"><g cl
   <path d="M100 100L60 12A98 98 0 0 1 96 2zM100 100l40 88a98 98 0 0 1-36 10z" fill="#fff" opacity=".09"/>
   <circle cx="100" cy="100" r="34" fill="#d8323c"/><path d="M100 70l7 20 21 0-17 13 6 20-17-12-17 12 6-20-17-13 21 0z" fill="#fff"/><circle cx="100" cy="100" r="4" fill="#16264a"/></g></svg>`;
 
+// ---------- einde van een YouTube-fragment herkennen ----------
+// De speler stuurt na een 'listening'-bericht zijn stand en tijd terug. Staat hij stil aan het
+// eind (of voorbij de eindtijd), dan krijgt het kader de klasse 'klaar'.
+function luister(f) {
+  const hallo = () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'kq', channel: 'widget' }), '*'); } catch { /* niets */ } };
+  f.addEventListener('load', () => { hallo(); setTimeout(hallo, 1000); setTimeout(hallo, 3000); });
+}
+window.addEventListener('message', e => {
+  if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+  const f = $$('.yt iframe').find(x => x.contentWindow === e.source);
+  if (!f || !d) return;
+  const info = d.info || {}, eind = +f.dataset.eind;
+  const klaar = (d.event === 'onStateChange' && d.info === 0) || info.playerState === 0
+    || (eind && typeof info.currentTime === 'number' && info.currentTime >= eind - 0.3);
+  if (klaar) { f.parentElement.classList.add('klaar'); const vak = f.closest('.plaatvak'); if (vak) vak.classList.add('stil'); }
+});
+
 function mediaHtml(m, item) {
   if (item.soort === 'nieuws' && (!m || m.type === 'beeld')) {
     return `<div class="krant">${m ? `<img src="${veilig(m.url)}" alt="">` : ''}${veilig(item.tekst || '')}</div>`;
@@ -77,7 +95,10 @@ function mediaHtml(m, item) {
     // De speler is hoger dan zijn kader, zodat de titelbalk en het logo buiten beeld vallen.
     // Bij muziek is alleen het geluid te horen: de clip zou de artiest verraden.
     const verborgen = item.soort === 'muziek' && m.beeld !== true;
-    const speler = `<div class="yt${verborgen ? ' verborgen' : ''}"><iframe src="${veilig(youtubeAdres(m, { inloggen: state && state.youtubeInloggen }))}" data-start="${m.start || 0}" allow="autoplay; encrypted-media" title="Fragment" tabindex="-1"></iframe></div>`;
+    // Is het fragment klaar, dan gaat er een zwart vlak overheen: het eindscherm van YouTube
+    // zou anders de titel en dus het antwoord kunnen tonen.
+    const klaar = item.soort === 'na' ? '' : 'Wacht op de onthulling';
+    const speler = `<div class="yt${verborgen ? ' verborgen' : ''}"><iframe src="${veilig(youtubeAdres(m, { inloggen: state && state.youtubeInloggen }))}" data-start="${m.start || 0}" data-eind="${m.eind || 0}" allow="autoplay; encrypted-media" title="Fragment" tabindex="-1"></iframe><div class="ytklaar">${klaar}</div></div>`;
     return verborgen ? `<div class="plaatvak">${PLAAT}${speler}</div>` : speler;
   }
   if (m.type === 'geluid') return `${PLAAT}<audio src="${veilig(m.url)}"></audio>`;
@@ -91,7 +112,7 @@ function speel(opnieuw) {
     const wasGepauzeerd = yt._pauze; yt._pauze = state.pauze;
     const zeg = (func, args = []) => yt.contentWindow && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
     if (state.pauze) zeg('pauseVideo');
-    else if (opnieuw && wasGepauzeerd !== undefined) { zeg('seekTo', [+yt.dataset.start, true]); zeg('playVideo'); }
+    else if (opnieuw && wasGepauzeerd !== undefined) { yt.parentElement.classList.remove('klaar'); const vak = yt.closest('.plaatvak'); if (vak) vak.classList.remove('stil'); zeg('seekTo', [+yt.dataset.start, true]); zeg('playVideo'); }
     else if (wasGepauzeerd) zeg('playVideo');
     return;
   }

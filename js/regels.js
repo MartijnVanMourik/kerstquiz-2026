@@ -83,6 +83,8 @@ export function youtubeAdres(m, { autoplay = true, inloggen = false } = {}) {
   const q = new URLSearchParams({ autoplay: autoplay ? 1 : 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3,
     disablekb: 1, fs: 0, modestbranding: 1, enablejsapi: 1, start: m.start || 0 });
   if (m.eind) q.set('end', m.eind);
+  // Met origin stuurt de speler berichten terug, zo merkt de tv wanneer een fragment klaar is.
+  if (typeof location !== 'undefined' && /^https?:/.test(location.origin)) q.set('origin', location.origin);
   return `https://${youtubeDomein(inloggen)}/embed/${encodeURIComponent(m.id)}?${q}`;
 }
 
