@@ -194,7 +194,9 @@ async function onthul() {
     // De telefoon kreeg de opties gehusseld: zoek op waar het goede antwoord daar stond.
     const getoond = it.bonus ? { ...it, bonus: { ...it.bonus, goed: bonusVolgorde(it.bonus.opties.length, code + it.id).indexOf(it.bonus.goed) } } : it;
     const r = teams[t.id] = beoordeel(t.kaarten, getoond, a && { ...a, joker: !!a.joker && j > 0 && mag });
-    return { ...t, punten: t.punten + r.punten, jokers: Math.min(MAX_JOKERS, j - (r.joker ? 1 : 0) + (r.jaarGoed ? 1 : 0)),
+    const erna = j - (r.joker ? 1 : 0) + (r.jaarGoed ? 1 : 0);
+    if (r.jaarGoed && erna > MAX_JOKERS) r.jokerVol = true; // exacte jaar goed, maar het team zit al op het maximum
+    return { ...t, punten: t.punten + r.punten, jokers: Math.min(MAX_JOKERS, erna),
       kaarten: r.goed || start ? sorteer([...t.kaarten, { id: it.id, datum: it.datum, titel: it.titel }]) : t.kaarten };
   });
   state.teams = nieuw;

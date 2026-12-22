@@ -142,7 +142,7 @@ function teken() {
     antwoordForm();
   } else if (state.fase === 'uitslag') {
     const r = state.uitslag.teams[teamId], d = leesbaar(state.uitslag.datum);
-    const extra = [r.goed && 'plek goed', r.jaarGoed && 'exacte jaar goed: een joker erbij', r.bonusGoed && 'bonusvraag goed', r.joker && (r.goed ? 'joker: dubbel punt voor de plek' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
+    const extra = [r.goed && 'plek goed', r.jaarGoed && (r.jokerVol ? 'exacte jaar goed, maar jullie hadden al 3 jokers (het maximum), dus geen joker erbij' : 'exacte jaar goed: een joker erbij'), r.bonusGoed && 'bonusvraag goed', r.joker && (r.goed ? 'joker: dubbel punt voor de plek' : 'joker helaas verspeeld')].filter(Boolean).join(', ');
     rustig(state.uitslag.start ? (r.goed ? 'Goed decennium' : 'Startkaart erbij') : r.goed ? 'Goed geplaatst' : r.punten ? 'Plek fout, bonus goed' : 'Helaas, deze valt af', `Het was ${d}: ${veilig(state.uitslag.titel)}.`,
       `<p class="uitkomst">+${r.punten}</p><p>${extra}</p>${state.uitslag.start ? '<p style="margin-top:8px">Dit is jullie startkaart: hij ligt nu op jullie tijdlijn. Vanaf nu telt alleen de volgorde.</p>' : ''}`);
     scrollTo(0, 0);
