@@ -98,11 +98,12 @@ export function lichtsnoer(decennia, items, { nieuw = null, markers = [], kleur 
     const j = parseInt(it.datum, 10), plek = xt(tijdstip(it.datum));
     const h = geplaatst.filter(p => Math.abs(p - plek) < r0 * 1.8).length + 1;
     geplaatst.push(plek);
-    const r = klein ? 8 : 10, px = plek + (h - 1) * r * 0.75, py = y(plek) + (klein ? 9 : 12) + (h - 1) * (klein ? 3 : 4);
+    // Elk lampje hangt aan het snoer op zijn eigen x, met een iets langer draadje.
+    const r = klein ? 8 : 10, px = plek + (h - 1) * r * 0.75, wy = y(px), py = wy + (klein ? 9 : 12) + (h - 1) * (klein ? 3 : 4);
     const is = it.id === nieuw;
-    lampen += `<g class="lamp${is ? ' nieuw' : ''}" style="transform-origin:${px}px ${y(px)}px">
+    lampen += `<g class="lamp${is ? ' nieuw' : ''}" style="transform-origin:${px}px ${wy}px">
       ${is ? `<circle cx="${px}" cy="${py + 4}" r="34" fill="#ffc24b" opacity=".28"/>` : ''}
-      <path d="M${px - 3} ${py - r}h6v5h-6z" fill="#8fa4cc"/><ellipse cx="${px}" cy="${py + 4}" rx="${is ? r * 1.4 : r * .85}" ry="${is ? r * 1.7 : r}" fill="${kleur || '#ffc24b'}"${h > 1 ? ' stroke="#1a2549" stroke-width="1.5"' : ''}/></g>`;
+      ${py - r > wy + 1 ? `<path d="M${px} ${wy}V${py - r}" stroke="#8fa4cc" stroke-width="2"/>` : ''}<path d="M${px - 3} ${py - r}h6v5h-6z" fill="#8fa4cc"/><ellipse cx="${px}" cy="${py + 4}" rx="${is ? r * 1.4 : r * .85}" ry="${is ? r * 1.7 : r}" fill="${kleur || '#ffc24b'}"${h > 1 ? ' stroke="#1a2549" stroke-width="1.5"' : ''}/></g>`;
     if (is && !klein) vlag = `<text class="vlag" x="${Math.min(Math.max(px, 60), breedte - 60)}" y="${py + 62}">${j}</text>`;
   });
   const naast = {};
