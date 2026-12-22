@@ -90,18 +90,19 @@ export function lichtsnoer(decennia, items, { nieuw = null, markers = [], kleur 
     if (!klein) palen += `<text class="decennium" x="${i * vak + 14}" y="${top - 16}">${d}</text>`;
   });
   palen += `<circle cx="${breedte}" cy="${top}" r="${klein ? 4 : 6}" fill="#8fa4cc"/>`;
-  // Lampjes staan op hun maand. Liggen ze te dicht op elkaar, dan hangen ze onder elkaar,
-  // het vroegste bovenaan.
+  // Lampjes staan op hun maand. Liggen ze te dicht op elkaar, dan hangen ze schuin over
+  // elkaar heen, zoals een bosje lampjes aan een echt snoer: elk volgend lampje iets naar
+  // rechts en iets lager, met een donker randje zodat je ze nog apart ziet.
   const geplaatst = [], r0 = klein ? 8 : 10;
   sorteer(items).forEach(it => {
-    const j = parseInt(it.datum, 10), px = xt(tijdstip(it.datum));
-    const h = geplaatst.filter(p => Math.abs(p - px) < r0 * 1.8).length + 1;
-    geplaatst.push(px);
-    const r = klein ? 8 : 10, py = y(px) + (klein ? 9 : 12) + (h - 1) * (r * 2 + 1);
+    const j = parseInt(it.datum, 10), plek = xt(tijdstip(it.datum));
+    const h = geplaatst.filter(p => Math.abs(p - plek) < r0 * 1.8).length + 1;
+    geplaatst.push(plek);
+    const r = klein ? 8 : 10, px = plek + (h - 1) * r * 0.75, py = y(plek) + (klein ? 9 : 12) + (h - 1) * (klein ? 3 : 4);
     const is = it.id === nieuw;
     lampen += `<g class="lamp${is ? ' nieuw' : ''}" style="transform-origin:${px}px ${y(px)}px">
       ${is ? `<circle cx="${px}" cy="${py + 4}" r="34" fill="#ffc24b" opacity=".28"/>` : ''}
-      <path d="M${px - 3} ${py - r}h6v5h-6z" fill="#8fa4cc"/><ellipse cx="${px}" cy="${py + 4}" rx="${is ? r * 1.4 : r * .85}" ry="${is ? r * 1.7 : r}" fill="${kleur || '#ffc24b'}"/></g>`;
+      <path d="M${px - 3} ${py - r}h6v5h-6z" fill="#8fa4cc"/><ellipse cx="${px}" cy="${py + 4}" rx="${is ? r * 1.4 : r * .85}" ry="${is ? r * 1.7 : r}" fill="${kleur || '#ffc24b'}"${h > 1 ? ' stroke="#1a2549" stroke-width="1.5"' : ''}/></g>`;
     if (is && !klein) vlag = `<text class="vlag" x="${Math.min(Math.max(px, 60), breedte - 60)}" y="${py + 62}">${j}</text>`;
   });
   const naast = {};
