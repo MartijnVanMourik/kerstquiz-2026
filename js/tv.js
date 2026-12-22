@@ -69,24 +69,57 @@ const PLAAT = `<svg class="plaat" viewBox="0 0 200 200" aria-hidden="true"><g cl
   <circle cx="100" cy="100" r="34" fill="#d8323c"/><path d="M100 70l7 20 21 0-17 13 6 20-17-12-17 12 6-20-17-13 21 0z" fill="#fff"/><circle cx="100" cy="100" r="4" fill="#16264a"/></g></svg>`;
 
 // ---------- einde van een YouTube-fragment herkennen ----------
-// De speler stuurt na een 'listening'-bericht zijn stand en tijd terug. Staat hij stil aan het
-// eind (of voorbij de eindtijd), dan krijgt het kader de klasse 'klaar'.
-function luister(f) {
-  const hallo = () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'kq', channel: 'widget' }), '*'); } catch { /* niets */ } };
-  f.addEventListener('load', () => { hallo(); setTimeout(hallo, 1000); setTimeout(hallo, 3000); });
+// Alleen tijdens de vraag: dan gaat er aan het eind een zwart vlak over de speler, want het
+// eindscherm van YouTube kan de titel en dus het antwoord tonen. Bij de onthulling niet.
+// De speler praat pas terug na een 'listening'-bericht. Dat sturen we elke halve seconde
+// tot hij antwoordt; een speler die traag laadt (reclame, Brave) mist het anders.
+// Het einde herkennen we op drie manieren: de stand 'afgelopen', de tijd voorbij het eind,
+// en een eigen wekker die afgaat op het moment dat het fragment klaar moet zijn. Die laatste
+// werkt ook als de speler onderweg stopt met berichten sturen.
+function klaarMet(f) {
+  if (f._uit || !f.isConnected) return;
+  clearTimeout(f._wekker);
+  f.parentElement.classList.add('klaar');
+  const vak = f.closest('.plaatvak'); if (vak) vak.classList.add('stil');
+}
+function nietMeerVolgen(f) {
+  f._uit = true; clearTimeout(f._wekker); clearInterval(f._hallo);
+  f.parentElement.classList.remove('klaar');
+  const vak = f.closest('.plaatvak'); if (vak) vak.classList.remove('stil');
+}
+function volgSpeler(f) {
+  f._info = {};
+  const hallo = () => {
+    if (f._gehoord || !f.isConnected || Date.now() - f._sinds > 60000) { clearInterval(f._hallo); return; }
+    try {
+      f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'kq', channel: 'widget' }), '*');
+      f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'], id: 'kq', channel: 'widget' }), '*');
+    } catch { /* speler nog niet klaar */ }
+  };
+  f._sinds = Date.now();
+  f._hallo = setInterval(hallo, 500);
+  f.addEventListener('load', hallo);
 }
 window.addEventListener('message', e => {
   if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
   let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
-  const f = $$('.yt iframe').find(x => x.contentWindow === e.source);
-  if (!f || !d) return;
-  const info = d.info || {}, eind = +f.dataset.eind;
-  const klaar = (d.event === 'onStateChange' && d.info === 0) || info.playerState === 0
-    || (eind && typeof info.currentTime === 'number' && info.currentTime >= eind - 0.3);
-  if (klaar) { f.parentElement.classList.add('klaar'); const vak = f.closest('.plaatvak'); if (vak) vak.classList.add('stil'); }
+  const f = $$('.yt.volg iframe').find(x => x.contentWindow === e.source);
+  if (!f || !d || f._uit) return;
+  if (!f._gehoord) { f._gehoord = true; clearInterval(f._hallo); }
+  const info = f._info;
+  if (d.event === 'onStateChange' && typeof d.info === 'number') info.playerState = d.info;
+  else if (d.info && typeof d.info === 'object') Object.assign(info, d.info);
+  const einde = +f.dataset.eind || info.duration || 0;
+  if (info.playerState === 0) return klaarMet(f);
+  if (einde && typeof info.currentTime === 'number' && info.currentTime >= einde - 0.3) return klaarMet(f);
+  clearTimeout(f._wekker);
+  if (info.playerState === 1 && einde && typeof info.currentTime === 'number') {
+    f._wekker = setTimeout(() => klaarMet(f), Math.max(0, (einde - info.currentTime) * 1000 - 200));
+  }
 });
+function volgSpelers() { $$('.yt.volg iframe', podium).forEach(f => { if (!f._info) volgSpeler(f); }); }
 
-function mediaHtml(m, item) {
+function mediaHtml(m, item, onthulling = false) {
   if (item.soort === 'nieuws' && (!m || m.type === 'beeld')) {
     return `<div class="krant">${m ? `<img src="${veilig(m.url)}" alt="">` : ''}${veilig(item.tekst || '')}</div>`;
   }
@@ -97,8 +130,7 @@ function mediaHtml(m, item) {
     const verborgen = item.soort === 'muziek' && m.beeld !== true;
     // Is het fragment klaar, dan gaat er een zwart vlak overheen: het eindscherm van YouTube
     // zou anders de titel en dus het antwoord kunnen tonen.
-    const klaar = item.soort === 'na' ? '' : 'Wacht op de onthulling';
-    const speler = `<div class="yt${verborgen ? ' verborgen' : ''}"><iframe src="${veilig(youtubeAdres(m, { inloggen: state && state.youtubeInloggen }))}" data-start="${m.start || 0}" data-eind="${m.eind || 0}" allow="autoplay; encrypted-media" title="Fragment" tabindex="-1"></iframe><div class="ytklaar">${klaar}</div></div>`;
+    const speler = `<div class="yt${verborgen ? ' verborgen' : ''}${onthulling ? '' : ' volg'}"><iframe src="${veilig(youtubeAdres(m, { inloggen: state && state.youtubeInloggen }))}" data-start="${m.start || 0}" data-eind="${m.eind || 0}" allow="autoplay; encrypted-media" title="Fragment" tabindex="-1"></iframe>${onthulling ? '' : '<div class="ytklaar">Wacht op de onthulling</div>'}</div>`;
     return verborgen ? `<div class="plaatvak">${PLAAT}${speler}</div>` : speler;
   }
   if (m.type === 'geluid') return `${PLAAT}<audio src="${veilig(m.url)}"></audio>`;
@@ -112,7 +144,7 @@ function speel(opnieuw) {
     const wasGepauzeerd = yt._pauze; yt._pauze = state.pauze;
     const zeg = (func, args = []) => yt.contentWindow && yt.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
     if (state.pauze) zeg('pauseVideo');
-    else if (opnieuw && wasGepauzeerd !== undefined) { yt.parentElement.classList.remove('klaar'); const vak = yt.closest('.plaatvak'); if (vak) vak.classList.remove('stil'); zeg('seekTo', [+yt.dataset.start, true]); zeg('playVideo'); }
+    else if (opnieuw && wasGepauzeerd !== undefined) { clearTimeout(yt._wekker); yt.parentElement.classList.remove('klaar'); const vak = yt.closest('.plaatvak'); if (vak) vak.classList.remove('stil'); zeg('seekTo', [+yt.dataset.start, true]); zeg('playVideo'); }
     else if (wasGepauzeerd) zeg('playVideo');
     return;
   }
@@ -144,6 +176,7 @@ function vraag() {
     ${i.bonus ? '<p class="bonus"><b>Bonusvraag</b> op de telefoon, na het versturen van jullie antwoord</p>' : ''}
     <div class="klok"><span></span><i><b></b></i></div>
     <div class="binnen">${state.teams.map(t => `<div data-team="${t.id}">${kerstman(t.id)}</div>`).join('')}</div></div></div>`;
+  volgSpelers();
 }
 function uitslag() {
   const i = state.item, u = state.uitslag, d = leesbaar(u.datum);
@@ -155,10 +188,11 @@ function uitslag() {
   const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p>${u.van ? `<p class="wie">Foto van ${veilig(u.van)}</p>` : ''}<h1>${veilig(u.titel)}</h1>
     ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.bonus ? `<p class="kader">Bonus: ${veilig(u.bonus)}</p>` : ''}
     ${u.start ? '<p class="kader">Startkaart: deze ligt nu bij alle teams op de tijdlijn.</p>' : ''}<div class="scores">${rijen}</div></div>`;
-  if (houBeeld) { // het fragment speelt gewoon door
+  if (houBeeld) { // het fragment speelt gewoon door, nu zonder zwart vlak aan het eind
     $('.zij', podium).outerHTML = zij;
+    const f = $('.yt.volg iframe', podium); if (f) nietMeerVolgen(f);
   } else {
-    podium.innerHTML = `<div class="vraag"><div class="beeld">${mediaHtml(u.mediaNa || i.media, u.mediaNa ? { soort: 'na' } : i)}</div>${zij}</div>`;
+    podium.innerHTML = `<div class="vraag"><div class="beeld">${mediaHtml(u.mediaNa || i.media, u.mediaNa ? { soort: 'na' } : i, true)}</div>${zij}</div>`;
     if (u.mediaNa) speel(true);
   }
 }
