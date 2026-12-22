@@ -124,3 +124,17 @@ html, body { height: 100%; overflow: hidden; background: var(--nacht); }
 .pauzescherm p { font-size: 40px; margin-top: 18px; color: #d5e0f0; }
 .pauzescherm .verder { font-size: 32px; color: var(--mist); margin-top: 40px; }
 @media (prefers-reduced-motion: reduce) { #rendier { animation: none; transform: translate(1300px, 20px); } .rendierslee *, .kerstdorp *, .kerstboom * { animation: none !important; } }
+
+/* finale */
+.mistbank.optrekken { animation: optrekken 4.5s ease-in forwards; }
+@keyframes optrekken { from { opacity: 1; } to { opacity: 0; } }
+.finale { display: grid; align-content: center; justify-items: center; height: 100%; text-align: center; }
+.finale h1 { font-size: 110px; color: var(--lamp); animation: kloppen 1s ease-in-out infinite alternate; }
+@keyframes kloppen { to { transform: scale(1.04); } }
+.finale .rang { width: 900px; margin-top: 40px; text-align: left; }
+.verschijnt { animation: verschijn .7s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes verschijn { from { opacity: 0; transform: translateY(30px) scale(.9); } }
+.confetti { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -30px; width: 14px; height: 22px; border-radius: 3px; animation: dwarrel linear infinite; }
+@keyframes dwarrel { to { top: 1110px; transform: translateX(80px) rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .confetti, .finale h1 { animation: none; } .confetti { display: none; } }

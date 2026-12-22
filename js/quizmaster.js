@@ -248,6 +248,7 @@ function tekenSpel() {
       ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="stand">Tussenstand</button><button class="knop licht" id="tijdlijn">Hele tijdlijn</button>` : ''}
       ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="kerstpauze">${state.kerstpauze ? 'Pauze voorbij' : 'Pauze met kerstscherm'}</button>` : ''}
       ${!/lobby|einde/.test(f) && straks ? '<button class="knop licht" id="kort">Quiz inkorten</button>' : ''}
+      ${f === 'einde' ? '<button class="knop licht" id="finale">Finale opnieuw afspelen</button>' : ''}
       <a class="knop licht" target="_blank" href="tv.html?spel=${code}">Tv-scherm openen</a><button class="knop licht" id="terug">Naar het beginscherm</button></div>
       ${straks && f !== 'lobby' ? `<p class="stil" style="margin-top:12px">Hierna: ${veilig(straks.titel)} (${leesbaar(straks.datum)})</p>` : ''}</section>`;
   if (actie) knop('#hoofd', actie[1]);
@@ -260,6 +261,7 @@ function tekenSpel() {
     if (state.kerstpauze && state.fase === 'uitslag') state.fase = 'stand'; // na de pauze niet opnieuw het fragment
     await bewaar();
   });
+  knop('#finale', async () => { state.finale = (state.finale || 0) + 1; await bewaar(); });
   knop('#stand', async () => { state.fase = 'stand'; state.kerstpauze = false; await bewaar(); });
   knop('#tijdlijn', async () => { state.fase = 'tijdlijn'; state.kerstpauze = false; await bewaar(); });
   knop('#terug', async () => { volger.stop(); code = null; await voorbereiden(); });

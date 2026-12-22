@@ -6,6 +6,7 @@ import qrcode from '../vendor/qrcode.mjs';
 const code = (new URLSearchParams(location.search).get('spel') || '').toUpperCase();
 const podium = $('#podium');
 let state = null, binnen = [], bezet = [], gestart = false, getoond = '', speelTeller = 0, vorige = {};
+let finaleKlaar = false, finaleBezig = false, finaleNr = null;
 
 // ---------- passend maken op elk scherm ----------
 function pas() {
@@ -16,6 +17,7 @@ addEventListener('resize', pas); pas();
 // ---------- de race ----------
 $('#race').innerHTML = landschap() + `<div id="dorp" hidden>${kerstdorp()}</div>` + '<div id="renners"></div><div class="mistbank" hidden>De sneeuwstorm verbergt de stand tot het einde</div>';
 function tekenRace() {
+  if (state.fase === 'einde' && !finaleKlaar) return; // de finale regelt de sleeën zelf
   const teams = state.teams, top = Math.max(...teams.map(t => t.punten));
   // Iedere punt is een stap. Het doel schuift alleen op als een team er te vroeg zou zijn.
   let doel = Math.max(state.doel || 20, top / 0.94);
@@ -157,7 +159,70 @@ function pauze() {
   podium.innerHTML = `<div class="pauzescherm">${kerstboom()}<div><h1>Even pauze</h1>
     <p>Tijd voor iets te drinken en wat lekkers.</p><p class="verder">Straks verder met item ${verder} van ${state.totaal}</p></div></div>`;
 }
+// ---------- finale: de sneeuwstorm trekt op en de sleeën rijden een voor een binnen ----------
+let geluid = null;
+function audio() { return geluid || (geluid = new (window.AudioContext || window.webkitAudioContext)()); }
+function ruis(sec, vorm, filter, hoogte, volume = 0.5) {
+  try {
+    const a = audio(), n = Math.floor(a.sampleRate * sec), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * vorm(i / a.sampleRate);
+    const bron = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    bron.buffer = buf; f.type = filter; f.frequency.value = hoogte; g.gain.value = volume;
+    bron.connect(f).connect(g).connect(a.destination); bron.start();
+  } catch { /* zonder geluid gaat de finale gewoon door */ }
+}
+// Tromgeroffel dat aanzwelt, en een bekkenslag.
+const roffel = sec => ruis(sec, t => Math.exp(-((t * 26) % 1) * 7) * (0.2 + 0.8 * t / sec), 'lowpass', 1400, 0.7);
+const bekken = () => ruis(2.2, t => Math.exp(-t * 2.4), 'highpass', 3500, 0.45);
+const wacht = ms => new Promise(r => setTimeout(r, ms));
+function plekNaam(n) { return ['', 'eerste', 'tweede', 'derde', 'vierde'][n] || `${n}e`; }
+function confetti() {
+  const kleuren = ['#ffc24b', '#ff5a5f', '#6fd3ff', '#9cf09c', '#ff9ad5', '#fff'];
+  const laag = document.createElement('div'); laag.className = 'confetti';
+  laag.innerHTML = Array.from({ length: 140 }, (_, i) => `<i style="left:${(i * 137) % 100}%;background:${kleuren[i % 6]};animation-delay:${((i * 53) % 40) / 10}s;animation-duration:${3 + (i % 5) * 0.6}s;transform:rotate(${i * 29}deg)"></i>`).join('');
+  $('#doek').append(laag);
+}
+async function finale() {
+  finaleBezig = true; finaleKlaar = false;
+  $$('.confetti').forEach(c => c.remove());
+  const rij = [...state.teams].sort((a, b) => b.punten - a.punten || b.kaarten.length - a.kaarten.length);
+  const doel = Math.max(rij[0].punten, 1);
+  // Alle sleeën terug naar de start, nog in de storm.
+  state.teams.forEach((t, i) => {
+    const el = $(`#renner-${t.id}`); if (!el) return;
+    el.style.transition = 'none'; el.style.left = `${30 + i * 26}px`; $('b', el).textContent = '?';
+    void el.offsetWidth; el.style.transition = '';
+  });
+  const mist = $('.mistbank');
+  mist.hidden = false; mist.textContent = ''; mist.classList.add('optrekken');
+  $('#renners').style.visibility = '';
+  podium.innerHTML = `<div class="finale"><h1>De sneeuwstorm trekt op…</h1><div class="rang"></div></div>`;
+  roffel(4.5);
+  await wacht(4500);
+  mist.hidden = true; mist.classList.remove('optrekken'); mist.textContent = 'De sneeuwstorm verbergt de stand tot het einde';
+  for (let k = rij.length - 1; k >= 0; k--) {
+    const t = rij[k], i = state.teams.indexOf(t), el = $(`#renner-${t.id}`), plek = k + 1;
+    $('.finale h1', podium).textContent = plek === 1 ? 'En de winnaar is…' : `Op de ${plekNaam(plek)} plek…`;
+    if (plek === 1) { roffel(3.2); await wacht(3200); } else await wacht(1400);
+    if (el) {
+      el.style.transition = `left ${plek === 1 ? 3 : 2.2}s cubic-bezier(.45,.05,.3,1)`;
+      el.style.left = `${30 + i * 26 + Math.min(1, t.punten / doel) * 1590}px`;
+      $('b', el).textContent = t.punten;
+      el.classList.remove('rijdt'); void el.offsetWidth; el.classList.add('rijdt');
+    }
+    await wacht(plek === 1 ? 3000 : 2300);
+    if (plek > 1) $('.finale .rang', podium).insertAdjacentHTML('afterbegin',
+      `<div class="verschijnt"><span>${plek}. ${veilig(t.naam)}, ${t.kaarten.length} op de tijdlijn</span><b>${t.punten}</b></div>`);
+  }
+  bekken(); confetti();
+  finaleKlaar = true; finaleBezig = false;
+  winnaarsscherm();
+}
 function einde() {
+  if (finaleNr !== (state.finale || 0)) { finaleNr = state.finale || 0; if (!finaleBezig) finale(); return; }
+  if (finaleKlaar) winnaarsscherm();
+}
+function winnaarsscherm() {
   const rij = [...state.teams].sort((a, b) => b.punten - a.punten || b.kaarten.length - a.kaarten.length);
   const eersten = rij.filter(t => t.punten === rij[0].punten && t.kaarten.length === rij[0].kaarten.length);
   podium.innerHTML = `<div class="winnaar">${kerstman(rij[0].id)}<div>
@@ -167,7 +232,7 @@ function einde() {
 }
 
 function teken() {
-  const sleutel = state.kerstpauze ? 'kerstpauze|' : `${state.fase}|${state.item ? state.item.id : ''}`;
+  const sleutel = state.kerstpauze ? 'kerstpauze|' : state.fase === 'einde' ? `einde|${state.finale || 0}` : `${state.fase}|${state.item ? state.item.id : ''}`;
   const vraagAlGetoond = getoond.endsWith('|' + (state.item && state.item.id)) && /^(open|dicht)/.test(getoond);
   sfeer();
   if (state.kerstpauze) { if (getoond !== sleutel) pauze(); }
@@ -199,6 +264,7 @@ setInterval(tik, 200);
 
 $('#start .knop').onclick = () => {
   gestart = true; $('#start').hidden = true;
+  try { audio().resume(); } catch { /* geen geluid */ }
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   if (state && /open|dicht|uitslag/.test(state.fase) && !state.kerstpauze) speel(false);
   sfeer();
