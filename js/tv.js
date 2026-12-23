@@ -55,11 +55,14 @@ function sfeer() {
     if (nu) return;
     // Het geluid van een kerstnummer, eindeloos herhaald. Pas na de klik op de startknop,
     // want zonder klik spelen browsers geen geluid af.
-    const q = new URLSearchParams({ autoplay: 1, controls: 0, loop: 1, playlist: m.id, start: m.start || 0, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1 });
+    // Herhalen doen we zelf (terug naar het begintijdstip zodra het eindtijdstip bereikt is),
+    // want YouTube's eigen 'loop' begint steeds weer bij 0:00.
     const f = document.createElement('iframe');
     f.id = 'sfeermuziek'; f.allow = 'autoplay; encrypted-media'; f.title = 'Kerstmuziek'; f.tabIndex = -1;
-    f.src = `https://${youtubeDomein(state.youtubeInloggen)}/embed/${encodeURIComponent(m.id)}?${q}`;
+    f.dataset.start = m.start || 0; f.dataset.eind = m.eind || 0;
+    f.src = youtubeAdres(m, { inloggen: state.youtubeInloggen });
     $('#doek').append(f);
+    volgSpeler(f);
   } else if (nu) nu.remove();
 }
 
@@ -104,13 +107,24 @@ function volgSpeler(f) {
 window.addEventListener('message', e => {
   if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
   let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
-  const f = $$('.yt.volg iframe').find(x => x.contentWindow === e.source);
+  const f = [...$$('.yt.volg iframe'), $('#sfeermuziek')].find(x => x && x.contentWindow === e.source);
   if (!f || !d || f._uit) return;
   if (!f._gehoord) { f._gehoord = true; clearInterval(f._hallo); }
   const info = f._info;
   if (d.event === 'onStateChange' && typeof d.info === 'number') info.playerState = d.info;
   else if (d.info && typeof d.info === 'object') Object.assign(info, d.info);
   const einde = +f.dataset.eind || info.duration || 0;
+  if (f.id === 'sfeermuziek') { // eindeloos herhalen tussen begin- en eindtijdstip
+    const opnieuw = () => {
+      clearTimeout(f._wekker); info.currentTime = +f.dataset.start; info.playerState = 1;
+      const zeg = (func, args = []) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+      zeg('seekTo', [+f.dataset.start, true]); zeg('playVideo');
+    };
+    if (info.playerState === 0 || (einde && typeof info.currentTime === 'number' && info.currentTime >= einde - 0.3)) return opnieuw();
+    clearTimeout(f._wekker);
+    if (info.playerState === 1 && einde && typeof info.currentTime === 'number') f._wekker = setTimeout(opnieuw, Math.max(0, (einde - info.currentTime) * 1000 - 200));
+    return;
+  }
   if (info.playerState === 0) return klaarMet(f);
   if (einde && typeof info.currentTime === 'number' && info.currentTime >= einde - 0.3) return klaarMet(f);
   clearTimeout(f._wekker);
