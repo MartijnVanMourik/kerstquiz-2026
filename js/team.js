@@ -171,9 +171,9 @@ function teken() {
   } else if (state.fase === 'uitslag' && state.uitslag.barrage) {
     const u = state.uitslag, r = u.teams[teamId];
     if (!r) rustig('Barrage', `Het goede antwoord was ${u.antwoord}. Kijk op de tv wie er het dichtst bij zat.`);
-    else rustig(r.wint ? 'Barrage gewonnen!' : u.gelijk && r.afstand !== null && Object.values(u.teams).every(x => x.afstand === r.afstand) ? 'Nog steeds gelijk' : 'Barrage verloren',
+    else rustig(r.wint ? 'Barrage gewonnen!' : u.gelijk && r.afstand !== null && Object.values(u.teams).filter(x => x.afstand !== null).every(x => x.afstand === r.afstand) ? 'Even ver ernaast' : 'Barrage verloren',
       `Het goede antwoord was ${u.antwoord}. Jullie zeiden ${r.getal === null ? 'niets' : r.getal}${r.afstand === null ? '' : r.afstand === 0 ? ': precies goed!' : `, ${r.afstand} ernaast`}.`,
-      `<p class="uitkomst">+${r.wint ? 1 : 0}</p>`);
+      `<p class="uitkomst">+${r.wint ? 1 : 0}</p>${u.gelijk ? '<p>Dan beslist het aantal kaarten op de tijdlijn.</p>' : ''}`);
     scrollTo(0, 0);
   } else if (state.fase === 'uitslag') {
     const r = state.uitslag.teams[teamId], d = leesbaar(state.uitslag.datum);

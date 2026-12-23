@@ -186,7 +186,7 @@ function barrageZij(u) {
     return `<div class="${r.wint ? 'raak' : ''}">${kerstman(id)}<span>${veilig(t.naam)}: ${r.getal === null ? 'geen antwoord' : r.getal}${r.afstand !== null ? `<small>${r.afstand === 0 ? 'precies goed!' : `${r.afstand} ernaast`}</small>` : ''}</span><span class="punt">${r.wint ? '+1' : '0'}</span></div>`;
   }).join('');
   return `<div class="zij uitslag"><p class="jaar">${u.antwoord}</p><h1>${veilig(u.titel)}${u.eenheid ? ` <small>(${veilig(u.eenheid)})</small>` : ''}</h1>
-    ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.gelijk ? '<p class="kader">Even ver ernaast: nog steeds gelijk! De quizmaster beslist.</p>' : ''}<div class="scores">${rijen}</div></div>`;
+    ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.gelijk ? '<p class="kader">Even ver ernaast! Dan wint het team met de meeste kaarten op de tijdlijn.</p>' : ''}<div class="scores">${rijen}</div></div>`;
 }
 function uitslag() {
   const i = state.item, u = state.uitslag, d = u.barrage ? '' : leesbaar(u.datum);
@@ -291,7 +291,7 @@ function winnaarsscherm() {
   const rij = [...state.teams].sort((a, b) => b.punten - a.punten || b.kaarten.length - a.kaarten.length);
   const eersten = rij.filter(t => t.punten === rij[0].punten && t.kaarten.length === rij[0].kaarten.length);
   podium.innerHTML = `<div class="winnaar">${kerstman(rij[0].id)}<div>
-    <h1>${eersten.length > 1 ? `Gelijkspel tussen ${eersten.map(t => veilig(t.naam)).join(' en ')}` : `${veilig(rij[0].naam)} wint`}</h1>
+    <h1>${eersten.length > 1 ? `${new Intl.ListFormat('nl', { type: 'conjunction' }).format(eersten.map(t => veilig(t.naam)))} winnen samen` : `${veilig(rij[0].naam)} wint`}</h1>
     <p class="leden">${eersten.map(t => veilig(t.leden)).filter(Boolean).join(' en ')}</p>
     <div class="rang">${rij.map(t => `<div><span>${veilig(t.naam)}, ${t.kaarten.length} op de tijdlijn</span><b>${t.punten}</b></div>`).join('')}</div></div></div>`;
 }

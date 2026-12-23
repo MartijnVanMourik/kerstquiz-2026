@@ -174,7 +174,7 @@ async function onthulBarrage() {
   const afstanden = Object.values(teams).map(r => r.afstand).filter(a => a !== null);
   const best = afstanden.length ? Math.min(...afstanden) : null;
   const winnaars = Object.keys(teams).filter(id => best !== null && teams[id].afstand === best);
-  if (winnaars.length === 1) { // bij gelijke afstand geen punt: de quizmaster beslist dan met + en −
+  if (winnaars.length === 1) { // bij gelijke afstand geen punt: dan beslist het aantal kaarten op de tijdlijn, daarna zijn er twee winnaars
     teams[winnaars[0]].wint = true;
     state.teams = state.teams.map(t => t.id === winnaars[0] ? { ...t, punten: t.punten + 1 } : t);
   }

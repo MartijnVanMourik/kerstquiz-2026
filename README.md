@@ -105,7 +105,7 @@ Bij foto's klinkt zachte speeldoosmuziek: vijf oude kerstliedjes (Jingle Bells, 
 
 **Afsluiter.** `"afsluiter": "https://www.youtube.com/watch?v=...&t=0"` (of `{ "link", "start", "eind" }`) is een filmpje dat na de bekendmaking van de winnaar over het hele tv-scherm speelt. De quizmaster start en stopt het met **Afsluiter afspelen**. Aan het eind verschijnt "Fijne feestdagen!".
 
-**Barrage.** Staan na het laatste item twee of meer teams gelijk bovenaan, dan biedt de quizmaster een barragevraag aan (of **Zonder barrage naar de winnaar**). Alleen de gelijke teams tikken een getal in; wie het dichtst bij zit krijgt 1 punt. Bij gelijke afstand krijgt niemand het punt en beslist de quizmaster met + en −.
+**Barrage.** Staan na het laatste item twee of meer teams gelijk bovenaan, dan biedt de quizmaster een barragevraag aan (of **Zonder barrage naar de winnaar**). Alleen de gelijke teams tikken een getal in; wie het dichtst bij zit krijgt 1 punt. Bij gelijke afstand krijgt niemand het punt en wint het team met de meeste kaarten op de tijdlijn; is dat ook gelijk, dan winnen ze samen.
 
 ```json
 "barrage": { "vraag": "Hoeveel plaatsen steeg dit nummer dit jaar in de Top 2000?",
