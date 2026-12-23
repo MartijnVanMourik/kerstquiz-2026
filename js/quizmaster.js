@@ -54,20 +54,20 @@ async function voorbereiden(bron = isDemo ? 'demo' : 'mijn') {
     ${data && data.items && data.items.some(i => i.youtube || i.youtubeNa || i.media || i.mediaNa) ? `<section><h2>Fragmenten testen</h2>
       <p class="stil">Speel elk fragment vooraf af. Zo zie je of het goed begint en of YouTube het niet blokkeert of met reclame begint. Bij muziek hoor je op de tv alleen het geluid.</p>
       <div id="speler" class="testspeler" hidden></div>
-      <ul class="testlijst">${data.items.flatMap(i => [['youtube', 'media', ''], ['youtubeNa', 'mediaNa', ' (onthulling)']]
+      <ul class="testlijst">${testItems(data).flatMap(i => [['youtube', 'media', ''], ['youtubeNa', 'mediaNa', ' (onthulling)']]
         .filter(([y, m]) => i[y] || i[m]).map(([y, m, extra]) => `<li><button class="klein" data-test="${veilig(i.id)}" data-y="${y}" data-m="${m}">Afspelen</button>
-        <span>${leesbaar(i.datum)}: ${veilig(i.titel)}${extra}</span></li>`)).join('')}</ul></section>` : ''}
+        <span>${i.datum ? `${leesbaar(i.datum)}: ` : ''}${veilig(i.titel)}${extra}</span></li>`)).join('')}</ul></section>` : ''}
     <button class="knop hoofdknop" id="start" ${laadfout || rapport.fouten.length ? 'hidden' : ''}>Spel klaarzetten</button>`;
   knop('#mijn', () => voorbereiden('mijn')); knop('#demo', () => voorbereiden('demo'));
   knop('#verder', () => hervat(oud));
   knop('#weg', async () => { if (confirm(`Spel ${oud} verwijderen? De stand is dan weg.`)) { await backend.verwijder(oud); bewaard.zet('code', null); await voorbereiden(bron); } });
   knop('#start', () => klaarzetten(data, bron));
   $$('[data-test]').forEach(b => { b.onclick = async () => {
-    const it = data.items.find(i => i.id === b.dataset.test), speler = $('#speler');
+    const it = testItems(data).find(i => i.id === b.dataset.test), speler = $('#speler');
     speler.hidden = false;
     try {
       const y = leesYoutube(it[b.dataset.y]), naam = it[b.dataset.m];
-      if (y) speler.innerHTML = `<div class="yt"><iframe src="${veilig(youtubeAdres(y, { inloggen: !!(data && data.instellingen && data.instellingen.youtubeInloggen) }))}" allow="autoplay; encrypted-media" title="Testfragment"></iframe></div><p class="stil">Van ${y.start} tot ${y.eind} seconden</p>`;
+      if (y) speler.innerHTML = `<div class="yt"><iframe src="${veilig(youtubeAdres(y, { inloggen: !!(data && data.instellingen && data.instellingen.youtubeInloggen) }))}" allow="autoplay; encrypted-media" title="Testfragment"></iframe></div><p class="stil">Van ${y.start} ${y.eind ? `tot ${y.eind} seconden` : 'seconden tot het eind'}</p>`;
       else if (naam) {
         const url = veilig(await backend.mediaUrl(bron, naam)), soort = soortBestand(naam);
         speler.innerHTML = soort === 'geluid' ? `<audio src="${url}" controls autoplay></audio>` : soort === 'video' ? `<video src="${url}" controls autoplay></video>` : `<img src="${url}" alt="">`;
@@ -135,6 +135,14 @@ function begin() {
 }
 
 // ---------- spelverloop ----------
+// Voor "Fragmenten testen": de items plus de filmpjes uit de instellingen.
+function testItems(data) {
+  const inst = data.instellingen || {};
+  return [...data.items,
+    inst.barrage && inst.barrage.youtube && { id: '__barrage', titel: `Barragevraag (alleen bij gelijke stand)${inst.barrage.titel ? `: ${inst.barrage.titel}` : ''}`, youtube: inst.barrage.youtube },
+    inst.afsluiter && { id: '__afsluiter', titel: 'Afsluiter na de winnaar', youtube: inst.afsluiter },
+    inst.sfeermuziek && { id: '__sfeer', titel: 'Sfeermuziek in de lobby en de pauze', youtube: inst.sfeermuziek }].filter(Boolean);
+}
 const nu = () => items[prive.volgorde[prive.index]];
 // ---------- barrage en afsluiter ----------
 // Barrage: als er na het laatste item teams gelijk bovenaan staan, kan de quizmaster een
