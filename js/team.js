@@ -188,10 +188,12 @@ function teken() {
     rustig(plaats === 1 ? 'Gewonnen' : `Plaats ${plaats}`, `${t.punten} punten en ${t.kaarten.length} items op jullie tijdlijn.`);
   } else rustig('Even pauze', 'Straks gaat het verder. Dit is jullie tijdlijn tot nu toe.');
 }
+// Bij pauze staat de klok stil: dan bewaart het item zelf hoeveel tijd er nog over is (rest).
+const resterend = it => it.rest !== undefined ? it.rest : it.deadline - Date.now();
 setInterval(() => {
   const el = $('header .tijd');
-  if (el) el.textContent = state && state.fase === 'open' ? Math.ceil(Math.max(0, Math.min(state.item.tijd, (state.item.deadline - Date.now()) / 1000))) : '';
-  if (state && state.fase === 'open' && state.item.deadline - Date.now() < 2000) bewaarConcept(); // laatste kans
+  if (el) el.textContent = state && state.fase === 'open' ? Math.ceil(Math.max(0, Math.min(state.item.tijd, resterend(state.item) / 1000))) : '';
+  if (state && state.fase === 'open' && resterend(state.item) < 2000) bewaarConcept(); // laatste kans
 }, 200);
 
 if (!code) location.href = 'index.html';

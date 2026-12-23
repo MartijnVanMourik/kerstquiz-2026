@@ -240,8 +240,14 @@ async function volgende() {
   });
   await bewaar();
 }
-async function sluit() { state.fase = 'dicht'; await bewaar(); }
+// Bij pauze staat de klok stil: dan bewaart het item zelf hoeveel tijd er nog over is (rest).
+const resterend = it => it.rest !== undefined ? it.rest : it.deadline - Date.now();
+function klokStil() { if (state.fase === 'open') state.item.rest = Math.max(0, resterend(state.item)); }
+function klokVerder() { if (state.item && state.item.rest !== undefined) { state.item.deadline = Date.now() + state.item.rest; delete state.item.rest; } }
+// Na het sluiten loopt een gepauzeerd fragment weer door, zodat het bij de onthulling te zien is.
+async function sluit() { klokVerder(); state.fase = 'dicht'; await bewaar(); }
 async function onthul() {
+  state.pauze = false;
   if (isBarrage()) return onthulBarrage();
   if (state.fase === 'open') await sluit(); // eerst dicht, dan pas de antwoorden ophalen
   const it = nu(), antwoorden = await backend.antwoorden(code, it.id), teams = {};
@@ -329,11 +335,12 @@ function tekenSpel() {
   if (actie) knop('#hoofd', actie[1]);
   knop('#zonder', volgende);
   knop('#afsluiter', () => afsluiter(!(state.afsluiter && state.afsluiter.aan)));
-  knop('#opnieuw', async () => { state.speel++; state.pauze = false; await bewaar(); });
-  knop('#pauze', async () => { state.pauze = !state.pauze; await bewaar(); });
+  knop('#opnieuw', async () => { state.speel++; state.pauze = false; klokVerder(); await bewaar(); });
+  knop('#pauze', async () => { state.pauze = !state.pauze; if (state.pauze) klokStil(); else klokVerder(); await bewaar(); });
   knop('#extra', async () => {
     if (state.fase === 'dicht') { // klok was al om: de vraag gaat weer open, nog 15 seconden
-      state.fase = 'open'; state.item.deadline = Date.now() + 15000; state.item.tijd = Math.max(state.item.tijd, 15);
+      state.fase = 'open'; state.pauze = false; state.item.deadline = Date.now() + 15000; state.item.tijd = Math.max(state.item.tijd, 15);
+    } else if (state.item.rest !== undefined) { state.item.rest += 15000; state.item.tijd += 15; // tijdens pauze
     } else { state.item.deadline = Math.max(state.item.deadline, Date.now()) + 15000; state.item.tijd += 15; }
     await bewaar();
   });
@@ -356,9 +363,9 @@ function tekenSpel() {
 }
 function tik() {
   if (!code || !state || state.fase !== 'open') return;
-  const over = (state.item.deadline - Date.now()) / 1000;
+  const over = resterend(state.item) / 1000;
   if ($('.teller')) $('.teller').textContent = Math.max(0, Math.ceil(Math.min(state.item.tijd, over)));
-  if (over < -1.2 && !bezig) doe(sluit); // kleine marge voor antwoorden die nog onderweg zijn
+  if (over < -1.2 && !bezig && state.item.rest === undefined) doe(sluit); // kleine marge voor antwoorden die nog onderweg zijn
 }
 setInterval(tik, 250);
 

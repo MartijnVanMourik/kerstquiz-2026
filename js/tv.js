@@ -349,10 +349,12 @@ function teken() {
 // Eén liedje per foto, op volgorde rond (geen herhaling achter elkaar). Stopt met uitfaden
 // als de tijd bijna om is, bij pauze, bij de onthulling of als de quizmaster hem uitzet.
 // Per foto speelt het liedje één keer: na heropenen of pauze begint het niet opnieuw.
+// Bij pauze staat de klok stil: dan bewaart het item zelf hoeveel tijd er nog over is (rest).
+const resterend = it => it.rest !== undefined ? it.rest : it.deadline - Date.now();
 let liedje = null, liedjeVoor = '';
 function fotoMuziek() {
   const it = state && state.item;
-  const over = it ? (it.deadline - Date.now()) / 1000 : 0;
+  const over = it ? resterend(it) / 1000 : 0;
   const wil = gestart && it && it.soort === 'foto' && state.fase === 'open' && !state.kerstpauze && !state.pauze && state.fotomuziek !== false && over > 1.5;
   if (!wil) { if (liedje) { liedje.stop(1.5); liedje = null; } return; }
   if (liedjeVoor === it.id) return;
@@ -364,7 +366,7 @@ function fotoMuziek() {
 function tik() {
   fotoMuziek();
   if (!state || !/open|dicht/.test(state.fase)) return;
-  const over = state.fase === 'dicht' ? 0 : Math.max(0, Math.min(state.item.tijd, (state.item.deadline - Date.now()) / 1000));
+  const over = state.fase === 'dicht' ? 0 : Math.max(0, Math.min(state.item.tijd, resterend(state.item) / 1000));
   const k = $('.klok', podium);
   if (!k) return;
   $('span', k).textContent = state.fase === 'dicht' ? 'Stop' : Math.ceil(over);
