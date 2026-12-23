@@ -251,5 +251,12 @@ export function controleer(data, bestanden = null) {
     if (d && it.media && it.media.includes(d[1])) tips.push(`${wie}: het jaartal staat in de bestandsnaam "${it.media}".`);
     if (d && `${it.vraag || ''} ${it.tekst || ''}`.includes(d[1])) tips.push(`${wie}: het jaartal staat al in de vraag of tekst.`);
   });
+  const inst = data.instellingen || {};
+  if (inst.barrage) {
+    if (typeof inst.barrage.antwoord !== 'number') fouten.push('Barrage: "antwoord" moet een getal zijn.');
+    if (!inst.barrage.vraag) fouten.push('Barrage: "vraag" ontbreekt.');
+    if (inst.barrage.youtube && !leesYoutube(inst.barrage.youtube)) fouten.push('Barrage: "youtube" is geen geldige YouTube-link.');
+  }
+  if (inst.afsluiter && !leesYoutube(inst.afsluiter)) fouten.push('Afsluiter: geen geldige YouTube-link.');
   return { fouten, tips };
 }

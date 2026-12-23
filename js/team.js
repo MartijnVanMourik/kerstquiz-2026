@@ -106,10 +106,31 @@ function antwoordForm() {
   $('.vast .knop').onclick = stuur;
 }
 
+// Barrage: alleen de teams die gelijk staan tikken een getal in.
+function barrageForm() {
+  const i = state.item, k = keuze;
+  if (!$('#getal')) {
+    main.innerHTML = `<h2>Barrage</h2><p class="hint" style="margin-top:0">Jullie staan gelijk bovenaan. Wie het dichtst bij het goede getal zit, wint 1 punt.</p>
+      <h2 style="margin-top:22px">${veilig(i.vraag)}</h2><input id="getal" class="getal" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="Tik een getal" value="${k.getal ?? ''}">`;
+    $('#getal').oninput = e => {
+      const v = e.target.value.trim();
+      keuze = { ...keuze, getal: v === '' || !Number.isFinite(+v) ? undefined : Math.round(+v) };
+      clearTimeout(conceptTimer); conceptTimer = setTimeout(bewaarConcept, 400); barrageVoet();
+    };
+  }
+  barrageVoet();
+}
+function barrageVoet() {
+  const k = keuze, gelijk = verstuurd && verstuurd.getal === k.getal;
+  voet.innerHTML = `<div class="vast"><button class="knop" ${k.getal === undefined || gelijk || bezig ? 'disabled' : ''}>${gelijk ? 'Antwoord is binnen' : verstuurd ? 'Wijziging versturen' : 'Antwoord versturen'}</button><p>${gelijk ? 'Wijzigen kan tot de tijd om is.' : 'Vergeten te versturen? Het getal telt automatisch mee als de tijd om is.'}</p></div>`;
+  $('.vast .knop').onclick = stuur;
+}
+const formulier = () => state.item.soort === 'barrage' ? barrageForm() : antwoordForm();
+
 // Bewaart de keuze stilletjes als concept. Vergeet een team op versturen te drukken,
 // dan telt deze keuze toch mee zodra de tijd om is.
 function bewaarConcept() {
-  if (!state || state.fase !== 'open' || keuze.plek === undefined || bezig) return;
+  if (!state || state.fase !== 'open' || (keuze.plek === undefined && keuze.getal === undefined) || bezig) return;
   const item = state.item.id, a = { ...keuze }, tekst = JSON.stringify([item, a]);
   if (tekst === laatsteConcept || (verstuurd && JSON.stringify(verstuurd) === JSON.stringify(a))) return;
   laatsteConcept = tekst;
@@ -119,7 +140,7 @@ function bewaarConcept() {
 
 async function stuur() {
   const item = state.item.id, antwoord = keuze;
-  bezig = true; antwoordForm();
+  bezig = true; formulier();
   let uit;
   try { uit = await backend.stuur(code, teamId, token, item, antwoord); } catch { uit = 'storing'; }
   bezig = false;
@@ -129,7 +150,7 @@ async function stuur() {
     if (navigator.vibrate) navigator.vibrate(40);
   } else if (uit === 'geen toegang') return losgelaten();
   else storing(uit === 'dicht' ? 'De tijd is om, dit antwoord telt niet meer.' : 'Versturen lukte niet. Controleer de wifi en probeer het nog eens.');
-  antwoordForm();
+  formulier();
 }
 function losgelaten() { teamId = undefined; opslag.zet({ team: null }); teken(); }
 
@@ -142,9 +163,18 @@ function teken() {
       const o = opslag.lees();
       verstuurd = o.item === state.item.id ? o.verstuurd : null;
       keuze = verstuurd ? { ...verstuurd } : { _item: state.item.id };
-      scrollTo(0, 0);
+      scrollTo(0, 0); main.innerHTML = '';
     }
-    antwoordForm();
+    if (state.item.soort !== 'barrage') antwoordForm();
+    else if (state.item.teams.includes(teamId)) barrageForm();
+    else rustig('Barrage', `${new Intl.ListFormat('nl', { type: 'conjunction' }).format(state.item.teams.map(id => veilig(state.teams.find(t => t.id === id).naam)))} staan gelijk bovenaan en spelen een barragevraag. Kijk mee op de tv.`);
+  } else if (state.fase === 'uitslag' && state.uitslag.barrage) {
+    const u = state.uitslag, r = u.teams[teamId];
+    if (!r) rustig('Barrage', `Het goede antwoord was ${u.antwoord}. Kijk op de tv wie er het dichtst bij zat.`);
+    else rustig(r.wint ? 'Barrage gewonnen!' : u.gelijk && r.afstand !== null && Object.values(u.teams).every(x => x.afstand === r.afstand) ? 'Nog steeds gelijk' : 'Barrage verloren',
+      `Het goede antwoord was ${u.antwoord}. Jullie zeiden ${r.getal === null ? 'niets' : r.getal}${r.afstand === null ? '' : r.afstand === 0 ? ': precies goed!' : `, ${r.afstand} ernaast`}.`,
+      `<p class="uitkomst">+${r.wint ? 1 : 0}</p>`);
+    scrollTo(0, 0);
   } else if (state.fase === 'uitslag') {
     const r = state.uitslag.teams[teamId], d = leesbaar(state.uitslag.datum);
     const extra = [r.goed && 'plek goed', r.jaarGoed && (r.jokerVol ? 'exacte jaar goed, maar jullie hadden al 3 jokers (het maximum), dus geen joker erbij' : 'exacte jaar goed: een joker erbij'), r.bonusGoed && 'bonusvraag goed', r.joker && (r.goed ? 'joker: dubbel punt voor de plek' : 'joker helaas verspeeld')].filter(Boolean).join(', ');

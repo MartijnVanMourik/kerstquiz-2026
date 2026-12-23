@@ -172,21 +172,30 @@ const STANDAARDVRAAG = { foto: 'Wanneer is deze foto gemaakt?', muziek: 'Uit wel
 function vraag() {
   const i = state.item;
   podium.innerHTML = `<div class="vraag"><div class="beeld">${mediaHtml(i.media, i)}</div><div class="zij">
-    <p class="nummer">Item ${state.nummer} van ${state.totaal}</p><h1>${veilig(i.vraag || STANDAARDVRAAG[i.soort])}</h1>
+    <p class="nummer">${i.soort === 'barrage' ? `Barrage: ${new Intl.ListFormat('nl', { type: 'conjunction' }).format(i.teams.map(id => veilig(state.teams.find(t => t.id === id).naam)))}` : `Item ${state.nummer} van ${state.totaal}`}</p><h1>${veilig(i.vraag || STANDAARDVRAAG[i.soort])}</h1>
+    ${i.soort === 'barrage' ? '<p class="kader">Gelijke stand bovenaan! Tik een getal in op de telefoon. Wie er het dichtst bij zit, wint 1 punt.</p>' : ''}
     ${i.tekst && i.soort !== 'nieuws' ? `<p class="kader">${veilig(i.tekst)}</p>` : ''}
     ${i.bonus ? '<p class="bonus"><b>Bonusvraag</b> op de telefoon, na het versturen van jullie antwoord</p>' : ''}
     <div class="klok"><span></span><i><b></b></i></div>
-    <div class="binnen">${state.teams.map(t => `<div data-team="${t.id}">${kerstman(t.id)}</div>`).join('')}</div></div></div>`;
+    <div class="binnen">${state.teams.filter(t => !i.teams || i.teams.includes(t.id)).map(t => `<div data-team="${t.id}">${kerstman(t.id)}</div>`).join('')}</div></div></div>`;
   volgSpelers();
 }
+function barrageZij(u) {
+  const rijen = Object.entries(u.teams).map(([id, r]) => {
+    const t = state.teams.find(x => x.id === id);
+    return `<div class="${r.wint ? 'raak' : ''}">${kerstman(id)}<span>${veilig(t.naam)}: ${r.getal === null ? 'geen antwoord' : r.getal}${r.afstand !== null ? `<small>${r.afstand === 0 ? 'precies goed!' : `${r.afstand} ernaast`}</small>` : ''}</span><span class="punt">${r.wint ? '+1' : '0'}</span></div>`;
+  }).join('');
+  return `<div class="zij uitslag"><p class="jaar">${u.antwoord}</p><h1>${veilig(u.titel)}${u.eenheid ? ` <small>(${veilig(u.eenheid)})</small>` : ''}</h1>
+    ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.gelijk ? '<p class="kader">Even ver ernaast: nog steeds gelijk! De quizmaster beslist.</p>' : ''}<div class="scores">${rijen}</div></div>`;
+}
 function uitslag() {
-  const i = state.item, u = state.uitslag, d = leesbaar(u.datum);
+  const i = state.item, u = state.uitslag, d = u.barrage ? '' : leesbaar(u.datum);
   const houBeeld = !u.mediaNa && $('.beeld', podium);
-  const rijen = state.teams.map(t => {
+  const rijen = u.barrage ? '' : state.teams.map(t => {
     const r = u.teams[t.id], extra = [r.jaarGoed && (r.jokerVol ? 'exacte jaar (al 3 jokers)' : 'exacte jaar: joker erbij'), r.bonusGoed && 'bonusvraag', r.joker && (r.goed ? 'joker: dubbel' : 'joker verspeeld')].filter(Boolean);
     return `<div class="${r.goed ? 'raak' : ''}">${kerstman(t.id)}<span>${veilig(r.tekst)}${extra.length ? `<small>${extra.join(', ')}</small>` : ''}</span><span class="punt">${r.punten ? '+' + r.punten : '0'}</span></div>`;
   }).join('');
-  const zij = `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p>${u.van ? `<p class="wie">Foto van ${veilig(u.van)}</p>` : ''}<h1>${veilig(u.titel)}</h1>
+  const zij = u.barrage ? barrageZij(u) : `<div class="zij uitslag"><p class="jaar${d.length > 5 ? ' lang' : ''}">${d}</p>${u.van ? `<p class="wie">Foto van ${veilig(u.van)}</p>` : ''}<h1>${veilig(u.titel)}</h1>
     ${u.uitleg ? `<p class="kader">${veilig(u.uitleg)}</p>` : ''}${u.bonus ? `<p class="kader">Bonus: ${veilig(u.bonus)}</p>` : ''}
     ${u.start ? '<p class="kader">Startkaart: deze ligt nu bij alle teams op de tijdlijn.</p>' : ''}<div class="scores">${rijen}</div></div>`;
   if (houBeeld) { // het fragment speelt gewoon door, nu zonder zwart vlak aan het eind
@@ -287,6 +296,20 @@ function winnaarsscherm() {
     <div class="rang">${rij.map(t => `<div><span>${veilig(t.naam)}, ${t.kaarten.length} op de tijdlijn</span><b>${t.punten}</b></div>`).join('')}</div></div></div>`;
 }
 
+// ---------- afsluiter: filmpje over het hele scherm, na de winnaar ----------
+let afsluiterNr = -1;
+function afsluiter() {
+  const a = state.afsluiter, aan = !!(a && a.aan && a.media && state.fase === 'einde' && !state.kerstpauze);
+  const el = $('#afsluiter');
+  if (!aan) { if (el) el.remove(); afsluiterNr = -1; return; }
+  if (el && afsluiterNr === a.nr) return;
+  if (el) el.remove();
+  afsluiterNr = a.nr;
+  const m = a.media, src = youtubeAdres(m, { autoplay: true, inloggen: state.youtubeInloggen });
+  $('#doek').insertAdjacentHTML('beforeend', `<div id="afsluiter"><div class="yt volg" data-start="${m.start || 0}"><iframe src="${veilig(src)}" data-start="${m.start || 0}" data-eind="${m.eind || ''}" allow="autoplay; encrypted-media" title="Afsluiter" tabindex="-1"></iframe><div class="ytklaar">Fijne feestdagen!</div></div></div>`);
+  volgSpeler($('#afsluiter iframe'));
+}
+
 function teken() {
   const sleutel = state.kerstpauze ? 'kerstpauze|' : state.fase === 'einde' ? `einde|${state.finale || 0}` : `${state.fase}|${state.item ? state.item.id : ''}`;
   const vraagAlGetoond = getoond.endsWith('|' + (state.item && state.item.id)) && /^(open|dicht)/.test(getoond);
@@ -299,12 +322,13 @@ function teken() {
   if (state.kerstpauze) { /* geen fragment tijdens de pauze */ }
   else if (state.speel !== speelTeller) { speelTeller = state.speel; speel(true); } else if (/open|dicht|uitslag/.test(state.fase)) speel(false);
   getoond = sleutel;
-  const u = state.fase === 'uitslag' ? state.uitslag : null;
+  const u = state.fase === 'uitslag' && !state.uitslag.barrage ? state.uitslag : null;
   $('#snoer').innerHTML = lichtsnoer(state.decennia, state.hoofd, u ? {
     nieuw: state.item.id,
     markers: state.teams.map(t => ({ team: t.id, jaar: u.teams[t.id].marker, goed: u.teams[t.id].goed })).filter(m => m.jaar),
   } : {});
   tekenRace();
+  afsluiter();
   if (state.vooruit) { const p = new Image(); p.src = state.vooruit; }
 }
 // ---------- zachte speeldoosmuziek bij de foto's ----------
@@ -320,7 +344,7 @@ function fotoMuziek() {
   if (liedjeVoor === it.id) return;
   liedjeVoor = it.id;
   const nr = state.hoofd.filter(h => h.soort === 'foto').length % AANTAL_LIEDJES;
-  try { liedje = speelLiedje(audio(), nr, { maxDuur: over - 2 }); } catch { liedje = null; }
+  try { liedje = speelLiedje(audio(), nr, { maxDuur: over - 2, beat: !!state.fotomuziekBeat }); } catch { liedje = null; }
 }
 
 function tik() {

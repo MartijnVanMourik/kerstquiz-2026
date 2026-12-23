@@ -101,7 +101,16 @@ Met `"vast"` houdt de quiz de volgorde van het bestand aan.
 
 `sfeermuziek` is een YouTube-link (met tijdstip) die eindeloos herhaald klinkt in de lobby en tijdens de pauze. In de lobby en de pauze staat er een kerstdorp op de tv en vliegt de arrenslee voorbij. De pauze zet je aan met **Pauze met kerstscherm** in het quizmasterscherm.
 
-Bij foto's klinkt zachte speeldoosmuziek: vijf oude kerstliedjes (Jingle Bells, We Wish You a Merry Christmas, Stille Nacht, Deck the Halls, Joy to the World), om de beurt, één per foto. De muziek wordt in de browser gemaakt (`js/muziek.js`), er zijn geen bestanden nodig. Hij faadt uit als de tijd bijna om is en zwijgt bij de onthulling. Aan- en uitzetten kan met **Muziek bij foto's** in het quizmasterscherm, of standaard uit met `"fotomuziek": false` in de instellingen.
+Bij foto's klinkt zachte speeldoosmuziek: vijf oude kerstliedjes (Jingle Bells, We Wish You a Merry Christmas, Stille Nacht, Deck the Halls, Joy to the World), om de beurt, één per foto. De muziek wordt in de browser gemaakt (`js/muziek.js`), er zijn geen bestanden nodig. Hij faadt uit als de tijd bijna om is en zwijgt bij de onthulling. Aan- en uitzetten kan met **Muziek bij foto's** in het quizmasterscherm, of standaard uit met `"fotomuziek": false` in de instellingen. Met `"fotomuziekBeat": true` speelt de muziek 20% sneller met een zachte beat eronder.
+
+**Afsluiter.** `"afsluiter": "https://www.youtube.com/watch?v=...&t=0"` (of `{ "link", "start", "eind" }`) is een filmpje dat na de bekendmaking van de winnaar over het hele tv-scherm speelt. De quizmaster start en stopt het met **Afsluiter afspelen**. Aan het eind verschijnt "Fijne feestdagen!".
+
+**Barrage.** Staan na het laatste item twee of meer teams gelijk bovenaan, dan biedt de quizmaster een barragevraag aan (of **Zonder barrage naar de winnaar**). Alleen de gelijke teams tikken een getal in; wie het dichtst bij zit krijgt 1 punt. Bij gelijke afstand krijgt niemand het punt en beslist de quizmaster met + en −.
+
+```json
+"barrage": { "vraag": "Hoeveel plaatsen steeg dit nummer dit jaar in de Top 2000?",
+             "youtube": "https://www.youtube.com/shorts/...", "antwoord": 123, "uitleg": "..." }
+```
 
 `laadtijd` (standaard 5) geeft bij YouTube-fragmenten een paar seconden extra, omdat het laden even duurt; die gaan niet van de bedenktijd af.
 

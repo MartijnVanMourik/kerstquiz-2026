@@ -43,3 +43,5 @@ main > h2:not(:first-child) { margin-top: 28px; }
 .tl { margin-top: 34px; text-align: left; }
 .tl h3 { font-size: 20px; margin: 16px 0 8px; }
 .storing { background: #fff; border-left: 6px solid var(--fout); padding: 10px 16px; font-weight: 700; }
+.getal { display: block; width: 100%; margin-top: 14px; padding: 16px 18px; font: 700 34px var(--tekst); border: 3px solid #cfdbea; border-radius: 14px; background: #fff; color: var(--inkt, #1a2549); text-align: center; }
+.getal:focus { outline: none; border-color: var(--team); }

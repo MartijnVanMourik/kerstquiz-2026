@@ -109,7 +109,7 @@ async function klaarzetten(data, bron) {
   const volgorde = maakVolgorde(data.items, s.volgorde === 'afwisselen');
   code = nieuweCode();
   state = { titel: data.titel || 'Kerstquiz', fase: 'lobby', teams, decennia: maakDecennia(volgorde.map(id => items[id])), hoofd: [], nummer: 0, totaal: volgorde.length, doel: Math.round(volgorde.length * 0.8), item: null, uitslag: null, standVerborgen: false, speel: 0, pauze: false, jokerVanaf: s.jokerVanaf,
-    sfeer: s.sfeermuziek ? leesYoutube(s.sfeermuziek) : null, kerstpauze: false, youtubeInloggen: !!s.youtubeInloggen, fotomuziek: s.fotomuziek !== false };
+    sfeer: s.sfeermuziek ? leesYoutube(s.sfeermuziek) : null, kerstpauze: false, youtubeInloggen: !!s.youtubeInloggen, fotomuziek: s.fotomuziek !== false, fotomuziekBeat: !!s.fotomuziekBeat };
   prive = { bron, volgorde, index: -1, begin: null, instellingen: s };
   await bewaar(); bewaard.zet('code', code); begin();
 }
@@ -136,6 +136,57 @@ function begin() {
 
 // ---------- spelverloop ----------
 const nu = () => items[prive.volgorde[prive.index]];
+// ---------- barrage en afsluiter ----------
+// Barrage: als er na het laatste item teams gelijk bovenaan staan, kan de quizmaster een
+// schattingsvraag starten (instellingen.barrage). Alleen de gelijke teams tikken een getal in;
+// wie er het dichtst bij zit krijgt 1 punt. Afsluiter: een filmpje (instellingen.afsluiter)
+// dat na de bekendmaking van de winnaar op de tv speelt.
+const BARRAGE = '__barrage';
+const isBarrage = () => !!(state.item && state.item.id === BARRAGE);
+const barrageInst = () => prive.instellingen.barrage;
+const huidig = () => isBarrage() ? { datum: String(barrageInst().antwoord), titel: 'Barrage: het goede antwoord', uitleg: barrageInst().uitleg || '' } : nu();
+function gelijkBovenaan() {
+  const top = Math.max(...state.teams.map(t => t.punten));
+  const wie = state.teams.filter(t => t.punten === top);
+  return wie.length > 1 ? wie : [];
+}
+async function startBarrage() {
+  const b = barrageInst(), wie = gelijkBovenaan();
+  if (!b || typeof b.antwoord !== 'number') throw new Error('De barrage heeft geen antwoord (instellingen.barrage.antwoord) in items.json.');
+  if (!wie.length) throw new Error('Er staan geen teams meer gelijk bovenaan.');
+  const media = b.youtube ? leesYoutube(b.youtube) : null;
+  const tijd = b.tijd || prive.instellingen.tijd;
+  const wacht = Math.max(0, (await duurVan(media)) - (prive.instellingen.klokVoorEinde ?? 30));
+  const laad = media ? (prive.instellingen.laadtijd ?? 5) : 0;
+  Object.assign(state, {
+    fase: 'open', uitslag: null, pauze: false, kerstpauze: false, speel: state.speel + 1, vooruit: null, barrageGedaan: true,
+    item: { id: BARRAGE, soort: 'barrage', vraag: b.vraag || 'Schatvraag', tekst: '', media, tijd, deadline: Date.now() + (wacht + tijd + laad) * 1000, bonus: null, teams: wie.map(t => t.id) },
+  });
+  await bewaar();
+}
+async function onthulBarrage() {
+  if (state.fase === 'open') await sluit();
+  const b = barrageInst(), antwoorden = await backend.antwoorden(code, BARRAGE), teams = {};
+  for (const id of state.item.teams) {
+    const g = antwoorden[id] && Number.isFinite(+antwoorden[id].getal) && antwoorden[id].getal !== '' ? Math.round(+antwoorden[id].getal) : null;
+    teams[id] = { getal: g, afstand: g === null ? null : Math.abs(g - b.antwoord), wint: false };
+  }
+  const afstanden = Object.values(teams).map(r => r.afstand).filter(a => a !== null);
+  const best = afstanden.length ? Math.min(...afstanden) : null;
+  const winnaars = Object.keys(teams).filter(id => best !== null && teams[id].afstand === best);
+  if (winnaars.length === 1) { // bij gelijke afstand geen punt: de quizmaster beslist dan met + en −
+    teams[winnaars[0]].wint = true;
+    state.teams = state.teams.map(t => t.id === winnaars[0] ? { ...t, punten: t.punten + 1 } : t);
+  }
+  state.uitslag = { barrage: true, antwoord: b.antwoord, eenheid: b.eenheid || '', titel: b.titel || 'Barrage', uitleg: b.uitleg || '', mediaNa: null, teams, gelijk: winnaars.length > 1 };
+  state.fase = 'uitslag';
+  await bewaar();
+}
+async function afsluiter(aan) {
+  const a = prive.instellingen.afsluiter;
+  state.afsluiter = { aan, nr: ((state.afsluiter && state.afsluiter.nr) || 0) + (aan ? 1 : 0), media: a ? leesYoutube(a) : null };
+  await bewaar();
+}
 const soortBestand = n => /\.(mp3|m4a|aac|ogg|wav)$/i.test(n) ? 'geluid' : /\.(mp4|webm|m4v|mov)$/i.test(n) ? 'video' : 'beeld';
 const maakMedia = async naam => naam ? { type: soortBestand(naam), url: await backend.mediaUrl(prive.bron, naam) } : null;
 
@@ -157,7 +208,7 @@ async function duurVan(media) {
 
 async function volgende() {
   const id = prive.volgorde[prive.index + 1];
-  if (!id) { state.fase = 'einde'; state.standVerborgen = false; state.item = null; return bewaar(); }
+  if (!id) { state.fase = 'einde'; state.standVerborgen = false; state.item = null; state.uitslag = null; return bewaar(); }
   const it = items[id];
   if (!it) throw new Error(`Item ${id} staat niet meer in items.json.`);
   const media = it.youtube ? leesYoutube(it.youtube) : await maakMedia(it.media);
@@ -183,6 +234,7 @@ async function volgende() {
 }
 async function sluit() { state.fase = 'dicht'; await bewaar(); }
 async function onthul() {
+  if (isBarrage()) return onthulBarrage();
   if (state.fase === 'open') await sluit(); // eerst dicht, dan pas de antwoorden ophalen
   const it = nu(), antwoorden = await backend.antwoorden(code, it.id), teams = {};
   const mediaNa = it.youtubeNa ? { ...leesYoutube(it.youtubeNa), beeld: true } : await maakMedia(it.mediaNa);
@@ -237,21 +289,26 @@ function tempo() {
 }
 
 function tekenSpel() {
-  const f = state.fase, it = nu(), straks = items[prive.volgorde[prive.index + 1]], spelend = f === 'open' || f === 'dicht';
-  const hoofd = { lobby: ['Start met item 1', volgende], open: [binnen.length === state.teams.length ? 'Alle teams binnen: onthul' : 'Stop de tijd en onthul', onthul],
+  const f = state.fase, it = huidig(), straks = items[prive.volgorde[prive.index + 1]], spelend = f === 'open' || f === 'dicht';
+  const meedoend = isBarrage() ? state.item.teams.length : state.teams.length;
+  const hoofd = { lobby: ['Start met item 1', volgende], open: [binnen.length >= meedoend ? 'Alle teams binnen: onthul' : 'Stop de tijd en onthul', onthul],
     dicht: ['Onthul het antwoord', onthul], einde: null }[f];
-  const actie = f === 'einde' ? null : hoofd || (straks ? [`Start item ${prive.index + 2}`, volgende] : ['Toon de winnaar', volgende]);
+  const gelijk = !straks && /uitslag|stand|tijdlijn/.test(f) && barrageInst() && !state.barrageGedaan ? gelijkBovenaan() : [];
+  const actie = f === 'einde' ? null : hoofd || (gelijk.length ? [`Gelijke stand: barragevraag voor ${new Intl.ListFormat('nl', { type: 'conjunction' }).format(gelijk.map(t => t.naam))}`, startBarrage]
+    : straks ? [`Start item ${prive.index + 2}`, volgende] : ['Toon de winnaar', volgende]);
   const url = p => new URL(p, location.href).href;
   main.innerHTML = `<div class="kop"><h1>${f === 'lobby' ? `Spelcode ${code}` : f === 'einde' ? 'Afgelopen' : `Item ${prive.index + 1} van ${prive.volgorde.length}`}</h1><span class="stil">${tempo()}</span></div>
     ${f === 'lobby' ? `<section><h2>Open deze schermen</h2><div class="regel"><a class="knop" target="_blank" href="tv.html?spel=${code}">Tv-scherm</a>${isDemo ? state.teams.map(t => `<a class="knop" target="_blank" style="background:${TEAMSTIJL[t.id].kleur}" href="team.html?spel=${code}&team=${t.id}">${veilig(t.naam)}</a>`).join('') : ''}</div>
       <p class="stil" style="margin-top:10px">${isDemo ? 'Kies in elk teamvenster hetzelfde team als op de knop.' : `Op een ander apparaat: ga naar ${veilig(url('index.html'))} en vul de spelcode in.`}</p></section>` : ''}
-    ${actie ? `<button class="knop hoofdknop ${f === 'open' ? 'stop' : ''}" id="hoofd">${actie[0]}</button>` : ''}
+    ${actie ? `<button class="knop hoofdknop ${f === 'open' ? 'stop' : ''}" id="hoofd">${veilig(actie[0])}</button>` : ''}
+    ${gelijk.length ? '<p class="stil" style="margin:-6px 0 14px"><button class="knop licht" id="zonder">Zonder barrage naar de winnaar</button></p>' : ''}
+    ${f === 'einde' && prive.instellingen.afsluiter ? `<button class="knop hoofdknop" id="afsluiter">${state.afsluiter && state.afsluiter.aan ? 'Afsluiter stoppen (terug naar de winnaar)' : 'Afsluiter afspelen'}</button>` : ''}
     ${it && f !== 'einde' ? `<section class="nu">${f === 'open' ? '<span class="teller"></span>' : ''}<p class="jaar">${leesbaar(it.datum)}</p><p class="titel">${veilig(it.titel)}</p>
       ${it.van ? `<p>Foto van ${veilig(it.van)}</p>` : ''}${it.uitleg ? `<p>${veilig(it.uitleg)}</p>` : ''}${it.bonus ? `<p>Bonus: ${veilig(it.bonus.opties[it.bonus.goed])}</p>` : ''}
       ${spelend || f === 'uitslag' ? `<div class="regel" style="margin-top:12px"><button class="knop licht" id="opnieuw">Fragment opnieuw</button><button class="knop licht" id="pauze">${state.pauze ? 'Fragment verder' : 'Fragment pauzeren'}</button>
-      ${f === 'open' ? '<button class="knop licht" id="extra">15 seconden erbij</button>' : f === 'dicht' ? '<button class="knop licht" id="extra">Heropenen: 15 seconden erbij</button>' : ''}${spelend ? '<button class="knop licht" id="over">Overslaan</button>' : ''}</div>` : ''}</section>` : ''}
+      ${f === 'open' ? '<button class="knop licht" id="extra">15 seconden erbij</button>' : f === 'dicht' ? '<button class="knop licht" id="extra">Heropenen: 15 seconden erbij</button>' : ''}${spelend && !isBarrage() ? '<button class="knop licht" id="over">Overslaan</button>' : ''}</div>` : ''}</section>` : ''}
     <section><h2>Teams</h2><div class="stand">${state.teams.map(t => `<div>${kerstman(t.id)}<span><b>${veilig(t.naam)}</b><small>${
-      !bezet.includes(t.id) ? 'nog geen telefoon' : spelend ? (binnen.includes(t.id) ? 'antwoord binnen' : 'denkt na') : `${t.kaarten.length} op de tijdlijn, ${jokersVan(t)} ${jokersVan(t) === 1 ? 'joker' : 'jokers'}`}</small></span><b class="p">${t.punten}</b>
+      !bezet.includes(t.id) ? 'nog geen telefoon' : spelend && isBarrage() && !state.item.teams.includes(t.id) ? 'kijkt mee' : spelend ? (binnen.includes(t.id) ? 'antwoord binnen' : 'denkt na') : `${t.kaarten.length} op de tijdlijn, ${jokersVan(t)} ${jokersVan(t) === 1 ? 'joker' : 'jokers'}`}</small></span><b class="p">${t.punten}</b>
       <span class="regel"><button class="klein" data-min="${t.id}" aria-label="Punt eraf">−</button><button class="klein" data-plus="${t.id}" aria-label="Punt erbij">+</button><button class="klein" data-vrij="${t.id}" ${bezet.includes(t.id) ? '' : 'hidden'}>Andere telefoon</button></span></div>`).join('')}</div></section>
     <section><h2>Op de tv</h2><div class="regel">
       ${/uitslag|stand|tijdlijn/.test(f) ? `<button class="knop licht" id="stand">Tussenstand</button><button class="knop licht" id="tijdlijn">Hele tijdlijn</button>` : ''}
@@ -262,6 +319,8 @@ function tekenSpel() {
       <a class="knop licht" target="_blank" href="tv.html?spel=${code}">Tv-scherm openen</a><button class="knop licht" id="terug">Naar het beginscherm</button></div>
       ${straks && f !== 'lobby' ? `<p class="stil" style="margin-top:12px">Hierna: ${veilig(straks.titel)} (${leesbaar(straks.datum)})</p>` : ''}</section>`;
   if (actie) knop('#hoofd', actie[1]);
+  knop('#zonder', volgende);
+  knop('#afsluiter', () => afsluiter(!(state.afsluiter && state.afsluiter.aan)));
   knop('#opnieuw', async () => { state.speel++; state.pauze = false; await bewaar(); });
   knop('#pauze', async () => { state.pauze = !state.pauze; await bewaar(); });
   knop('#extra', async () => {
@@ -277,7 +336,7 @@ function tekenSpel() {
     if (state.kerstpauze && state.fase === 'uitslag') state.fase = 'stand'; // na de pauze niet opnieuw het fragment
     await bewaar();
   });
-  knop('#finale', async () => { state.finale = (state.finale || 0) + 1; await bewaar(); });
+  knop('#finale', async () => { state.finale = (state.finale || 0) + 1; if (state.afsluiter) state.afsluiter.aan = false; await bewaar(); });
   knop('#stand', async () => { state.fase = 'stand'; state.kerstpauze = false; await bewaar(); });
   knop('#tijdlijn', async () => { state.fase = 'tijdlijn'; state.kerstpauze = false; await bewaar(); });
   knop('#terug', async () => { volger.stop(); code = null; await voorbereiden(); });
